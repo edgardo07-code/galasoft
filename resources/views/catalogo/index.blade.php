@@ -1,0 +1,263 @@
+@extends('layouts.app')
+
+@section('title', 'GalaSoft — Archivo de Gala & Etiqueta')
+
+@section('content')
+<div class="flex flex-col w-full">
+    {{-- Encabezado de colección y buscador --}}
+    <section class="w-full pt-space-md pb-space-xl">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-space-lg">
+            <div class="flex flex-col gap-space-xs max-w-xl">
+                <span class="text-[11px] font-semibold uppercase text-secondary tracking-[0.12em]">
+                    Colección Atelier {{ date('Y') }}
+                </span>
+                <h1 class="font-serif text-[28px] md:text-[32px] leading-[1.25] font-semibold tracking-[-0.01em] text-on-surface">
+                    Archivo de Gala &amp; Etiqueta
+                </h1>
+            </div>
+
+            <div class="w-full md:w-80">
+                <div class="flex items-center gap-space-sm bg-surface-container-lowest px-space-md h-12 rounded-lg shadow-sm border border-outline-variant/25 focus-within:border-secondary transition-colors">
+                    <span class="material-symbols-outlined text-on-surface-variant text-[18px]">search</span>
+                    <input
+                        id="catalog-search"
+                        type="text"
+                        value="{{ request('q') }}"
+                        placeholder="Buscar por prenda o tejido..."
+                        aria-label="Buscar por prenda o tejido"
+                        class="w-full bg-transparent text-[13px] text-on-surface placeholder:text-outline focus:outline-none"
+                    />
+                </div>
+            </div>
+        </div>
+
+        {{-- Pestañas de categoría y conteo --}}
+        <div class="mt-space-xl flex flex-wrap items-center justify-between gap-space-md">
+            <div class="flex flex-wrap items-center gap-space-xl" id="category-tabs">
+                <button
+                    type="button"
+                    data-category="todos"
+                    class="category-tab group flex flex-col items-start gap-space-xs cursor-pointer whitespace-nowrap shrink-0"
+                >
+                    <span class="text-[12px] font-semibold uppercase tracking-[0.08em] transition-colors {{ ($categoriaActiva ?? 'todos') === 'todos' ? 'text-on-surface' : 'text-on-surface-variant group-hover:text-on-surface' }}">
+                        Todos
+                    </span>
+                    <span class="tab-underline h-px bg-secondary transition-all duration-300 {{ ($categoriaActiva ?? 'todos') === 'todos' ? 'w-full' : 'w-0' }}"></span>
+                </button>
+
+                @foreach ($categorias as $categoria)
+                    <button
+                        type="button"
+                        data-category="{{ $categoria->slug }}"
+                        class="category-tab group flex flex-col items-start gap-space-xs cursor-pointer whitespace-nowrap shrink-0"
+                    >
+                        <span class="text-[12px] font-semibold uppercase tracking-[0.08em] transition-colors {{ ($categoriaActiva ?? 'todos') === $categoria->slug ? 'text-on-surface' : 'text-on-surface-variant group-hover:text-on-surface' }}">
+                            {{ $categoria->nombre }}
+                        </span>
+                        <span class="tab-underline h-px bg-secondary transition-all duration-300 {{ ($categoriaActiva ?? 'todos') === $categoria->slug ? 'w-full' : 'w-0' }}"></span>
+                    </button>
+                @endforeach
+            </div>
+
+            <span class="text-[13px] text-on-surface-variant tabular-nums" id="results-count">
+                {{ $prendas->count() }} {{ $prendas->count() === 1 ? 'pieza disponible' : 'piezas disponibles' }}
+            </span>
+        </div>
+    </section>
+
+    {{-- Grilla de prendas --}}
+    <section class="w-full pb-space-xl">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-gutter gap-y-space-xl" id="catalog-grid">
+            @foreach ($prendas as $prenda)
+                @php
+                    $formattedRate = '$' . number_format((float) $prenda->tarifa_alquiler_dia, 0, ',', '.');
+                    $unidadesDisponibles = $prenda->unidades->where('estado', 'disponible');
+                    $primeraUnidad = $unidadesDisponibles->first() ?? $prenda->unidades->first();
+                    $tallasLabel = $prenda->unidades->pluck('talla')->unique()->filter()->implode(' · ');
+                    $tallasLabel = $tallasLabel !== '' ? 'Talla ' . $tallasLabel : 'A medida';
+                    $estadoBadge = $unidadesDisponibles->isEmpty() && $primeraUnidad
+                        ? $primeraUnidad->etiquetaEstado()
+                        : null;
+                    $unidadesPayload = $prenda->unidades->map(fn ($u) => [
+                        'id' => $u->id,
+                        'sku' => $u->sku,
+                        'talla' => $u->talla,
+                        'color' => $u->color ?? 'Estándar',
+                        'estado' => $u->estado,
+                        'etiqueta' => $u->etiquetaEstado(),
+                    ])->values();
+                @endphp
+                <article
+                    class="garment-card group flex flex-col bg-surface-container-lowest rounded-lg overflow-hidden shadow-sm hover:shadow-md transition-all duration-300"
+                    data-category="{{ $prenda->categoria?->slug ?? 'todos' }}"
+                    data-search="{{ mb_strtolower($prenda->nombre . ' ' . $prenda->composicion_tela . ' ' . $prenda->descripcion . ' ' . ($prenda->categoria?->nombre ?? '')) }}"
+                >
+                    <div class="relative w-full aspect-[3/4] overflow-hidden bg-surface-container-low">
+                        <img
+                            src="{{ $prenda->imagenUrl() }}"
+                            alt="{{ $prenda->nombre }}"
+                            referrerpolicy="no-referrer"
+                            class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
+                        />
+                        <span class="absolute top-space-md left-space-md bg-surface/90 backdrop-blur-sm px-space-sm py-space-xs rounded text-[11px] font-semibold tracking-[0.1em] text-on-surface uppercase">
+                            {{ $tallasLabel }}
+                        </span>
+                        @if ($estadoBadge)
+                            <span class="absolute bottom-space-md left-space-md bg-primary/85 text-on-primary backdrop-blur-sm px-space-sm py-space-xs rounded text-[11px] font-medium tracking-[0.06em] uppercase">
+                                {{ $estadoBadge }}
+                            </span>
+                        @endif
+                    </div>
+
+                    <div class="flex flex-col flex-1 justify-between p-space-lg gap-space-md">
+                        <div class="flex flex-col gap-space-xs">
+                            <h2 class="font-serif text-[20px] leading-[28px] font-medium text-on-surface truncate">
+                                {{ $prenda->nombre }}
+                            </h2>
+                            <p class="text-[13px] text-on-surface-variant truncate">
+                                {{ $prenda->composicion_tela }}
+                            </p>
+                        </div>
+
+                        <div class="flex items-center justify-between pt-space-sm gap-2">
+                            <span class="text-[16px] font-semibold text-on-surface tabular-nums whitespace-nowrap">
+                                {{ $formattedRate }}
+                                <span class="text-[13px] font-normal text-on-surface-variant">/ día</span>
+                            </span>
+
+                            <button
+                                type="button"
+                                class="rent-btn px-space-md py-space-sm rounded text-[12px] font-semibold tracking-[0.06em] text-on-surface bg-surface-container-low hover:bg-primary hover:text-on-primary transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                                data-garment="{{ $prenda->nombre }}"
+                                data-fabric="{{ $prenda->composicion_tela }}"
+                                data-rate="{{ $formattedRate }} / día"
+                                data-units='@json($unidadesPayload)'
+                            >
+                                Alquilar →
+                            </button>
+                        </div>
+                    </div>
+                </article>
+            @endforeach
+        </div>
+
+        <div class="{{ $prendas->isEmpty() ? '' : 'hidden' }} py-space-xl text-center bg-surface-container-lowest rounded-lg border border-outline-variant/30" id="empty-state">
+            <p class="font-serif text-[20px] text-on-surface">No se encontraron piezas</p>
+            <p class="text-[13px] text-on-surface-variant mt-space-xs">
+                Intente con otro término o seleccione otra categoría.
+            </p>
+        </div>
+    </section>
+
+    @include('partials.rent-modal')
+</div>
+@endsection
+
+@push('scripts')
+<script>
+    (function () {
+        const tabs = document.querySelectorAll('.category-tab');
+        const cards = document.querySelectorAll('.garment-card');
+        const searchInput = document.getElementById('catalog-search');
+        const resultsCount = document.getElementById('results-count');
+        const emptyState = document.getElementById('empty-state');
+
+        const modal = document.getElementById('rent-modal');
+        const modalUnidadSelect = document.getElementById('modal-unidad-id');
+        const modalName = document.getElementById('modal-garment-name');
+        const modalFabric = document.getElementById('modal-garment-fabric');
+        const modalRate = document.getElementById('modal-garment-rate');
+        const closeModalBtn = document.getElementById('close-modal');
+        const cancelModalBtn = document.getElementById('cancel-modal');
+
+        let activeCategory = @json($categoriaActiva ?? 'todos');
+
+        function filterCatalog() {
+            const query = (searchInput.value || '').trim().toLowerCase();
+            let visibleCount = 0;
+
+            cards.forEach((card) => {
+                const category = card.getAttribute('data-category');
+                const searchable = (card.getAttribute('data-search') || '').toLowerCase();
+                const matchesCategory = activeCategory === 'todos' || category === activeCategory;
+                const matchesSearch = !query || searchable.includes(query);
+
+                if (matchesCategory && matchesSearch) {
+                    card.classList.remove('hidden');
+                    visibleCount++;
+                } else {
+                    card.classList.add('hidden');
+                }
+            });
+
+            resultsCount.textContent = visibleCount === 1
+                ? '1 pieza disponible'
+                : visibleCount + ' piezas disponibles';
+
+            emptyState.classList.toggle('hidden', visibleCount > 0);
+        }
+
+        tabs.forEach((tab) => {
+            tab.addEventListener('click', () => {
+                activeCategory = tab.getAttribute('data-category');
+                tabs.forEach((t) => {
+                    const label = t.querySelector('span:first-child');
+                    const underline = t.querySelector('.tab-underline');
+                    const active = t === tab;
+                    label.classList.toggle('text-on-surface', active);
+                    label.classList.toggle('text-on-surface-variant', !active);
+                    underline.classList.toggle('w-full', active);
+                    underline.classList.toggle('w-0', !active);
+                });
+                filterCatalog();
+            });
+        });
+
+        searchInput.addEventListener('input', filterCatalog);
+
+        document.querySelectorAll('.rent-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                modalName.textContent = btn.getAttribute('data-garment');
+                modalFabric.textContent = btn.getAttribute('data-fabric');
+                modalRate.textContent = btn.getAttribute('data-rate');
+
+                const units = JSON.parse(btn.getAttribute('data-units') || '[]');
+                modalUnidadSelect.innerHTML = '';
+
+                if (units.length === 0) {
+                    const fallbackOpt = document.createElement('option');
+                    fallbackOpt.value = '';
+                    fallbackOpt.textContent = 'Asesoría de estilismo (sin unidad asignada)';
+                    modalUnidadSelect.appendChild(fallbackOpt);
+                } else {
+                    let selectedFirstAvailable = false;
+                    units.forEach((unit) => {
+                        const opt = document.createElement('option');
+                        opt.value = unit.id;
+                        opt.textContent = `${unit.sku} · Talla ${unit.talla} · ${unit.color} (${unit.etiqueta})`;
+                        if (!selectedFirstAvailable && unit.estado === 'disponible') {
+                            opt.selected = true;
+                            selectedFirstAvailable = true;
+                        }
+                        modalUnidadSelect.appendChild(opt);
+                    });
+                }
+
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            });
+        });
+
+        function closeModal() {
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        closeModalBtn.addEventListener('click', closeModal);
+        cancelModalBtn.addEventListener('click', closeModal);
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) closeModal();
+        });
+    })();
+</script>
+@endpush

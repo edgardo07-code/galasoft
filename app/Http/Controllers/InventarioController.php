@@ -1,0 +1,120 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Categoria;
+use App\Models\Prenda;
+use App\Models\UnidadPrenda;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\View\View;
+
+class InventarioController extends Controller
+{
+    public function index(Request $request): View
+    {
+        $query = UnidadPrenda::with(['prenda.categoria'])->orderBy('id');
+
+        if ($search = trim((string) $request->query('q', ''))) {
+            $query->where(function ($sub) use ($search): void {
+                $sub->where('sku', 'like', "%{$search}%")
+                    ->orWhere('talla', 'like', "%{$search}%")
+                    ->orWhere('color', 'like', "%{$search}%")
+                    ->orWhereHas('prenda', function ($q) use ($search): void {
+                        $q->where('nombre', 'like', "%{$search}%")
+                            ->orWhere('composicion_tela', 'like', "%{$search}%");
+                    });
+            });
+        }
+
+        $estadoActivo = $request->query('estado', 'todos');
+
+        if ($estadoActivo === 'en_alquiler') {
+            $query->whereIn('estado', ['alquilado', 'reservado']);
+        } elseif ($estadoActivo && $estadoActivo !== 'todos') {
+            $query->where('estado', $estadoActivo);
+        }
+
+        return view('inventario.index', [
+            'unidades' => $query->get(),
+            'categorias' => Categoria::orderBy('id')->get(),
+            'estadoActivo' => $estadoActivo ?: 'todos',
+            'metricas' => [
+                'total' => UnidadPrenda::count(),
+                'en_alquiler' => UnidadPrenda::whereIn('estado', ['alquilado', 'reservado'])->count(),
+                'tintoreria' => UnidadPrenda::where('estado', 'tintoreria_mantenimiento')->count(),
+                'disponibles' => UnidadPrenda::where('estado', 'disponible')->count(),
+            ],
+        ]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'nombre' => ['required', 'string', 'max:180'],
+            'composicion_tela' => ['required', 'string', 'max:150'],
+            'categoria_id' => ['required', 'exists:categorias,id'],
+            'talla' => ['required', 'string', 'max:20'],
+            'color' => ['nullable', 'string', 'max:60'],
+            'tarifa_alquiler_dia' => ['required', 'numeric', 'min:50000'],
+            'deposito_garantia' => ['nullable', 'numeric', 'min:0'],
+            'descripcion' => ['nullable', 'string'],
+        ]);
+
+        DB::transaction(function () use ($validated): void {
+            $slug = Str::slug($validated['nombre']);
+            $categoria = Categoria::find($validated['categoria_id']);
+
+            $imagenPorDefecto = match ($categoria?->slug) {
+                'trajes-smokings' => 'images/savile.jpg',
+                'alta-costura' => 'images/etoile.jpg',
+                default => 'images/colonne.jpg',
+            };
+
+            $prenda = Prenda::firstOrCreate(
+                ['slug' => $slug],
+                [
+                    'categoria_id' => $validated['categoria_id'],
+                    'nombre' => $validated['nombre'],
+                    'descripcion' => $validated['descripcion'] ?: "Pieza de gala confeccionada en {$validated['composicion_tela']}.",
+                    'composicion_tela' => $validated['composicion_tela'],
+                    'tarifa_alquiler_dia' => $validated['tarifa_alquiler_dia'],
+                    'deposito_garantia' => $validated['deposito_garantia'] ?? 50000,
+                    'url_imagen' => $imagenPorDefecto,
+                    'activo' => true,
+                ]
+            );
+
+            $consecutivo = (int) UnidadPrenda::max('id') + 101;
+            do {
+                $sku = '#GL-'.str_pad((string) $consecutivo, 3, '0', STR_PAD_LEFT);
+                $consecutivo++;
+            } while (UnidadPrenda::where('sku', $sku)->exists());
+
+            UnidadPrenda::create([
+                'prenda_id' => $prenda->id,
+                'sku' => $sku,
+                'talla' => $validated['talla'],
+                'color' => $validated['color'] ?: 'Estándar',
+                'estado' => 'disponible',
+                'token_codigo_qr' => 'QR-'.strtoupper(Str::random(10)),
+            ]);
+        });
+
+        return back()->with('status', 'Prenda incorporada al inventario.');
+    }
+
+    public function update(Request $request, UnidadPrenda $inventario): RedirectResponse
+    {
+        $validated = $request->validate([
+            'estado' => ['required', 'in:disponible,reservado,alquilado,tintoreria_mantenimiento,baja'],
+            'notas' => ['nullable', 'string'],
+        ]);
+
+        $inventario->update($validated);
+
+        return back()->with('status', "Estado de {$inventario->prenda->nombre} ({$inventario->sku}) actualizado.");
+    }
+}
