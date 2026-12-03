@@ -2,13 +2,24 @@
 
 use App\Http\Controllers\AjustesController;
 use App\Http\Controllers\AuthenticatedSessionController;
+use App\Http\Controllers\CarritoController;
 use App\Http\Controllers\CatalogoController;
 use App\Http\Controllers\CitaController;
 use App\Http\Controllers\InventarioController;
+use App\Http\Controllers\PedidosController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [CatalogoController::class, 'index'])->name('catalogo.index');
 Route::get('/catalogo', [CatalogoController::class, 'index'])->name('catalogo.list');
+Route::get('/carrito', [CarritoController::class, 'index'])->name('carrito.index');
+Route::post('/carrito/articulos', [CarritoController::class, 'store'])->name('carrito.items.store');
+Route::delete('/carrito/articulos/{item}', [CarritoController::class, 'destroy'])->name('carrito.items.destroy');
+Route::post('/carrito/confirmar', [CarritoController::class, 'checkout'])
+    ->middleware('throttle:6,1')
+    ->name('carrito.checkout');
+Route::get('/pedidos/seguimiento/{token}', [PedidosController::class, 'tracking'])
+    ->where('token', '[A-Za-z0-9]{64}')
+    ->name('pedidos.seguimiento');
 
 Route::middleware('guest')->group(function (): void {
     Route::get('/login', [AuthenticatedSessionController::class, 'create'])->name('login');
@@ -24,6 +35,10 @@ Route::post('/citas', [CitaController::class, 'store'])
 Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])
     ->middleware('auth')
     ->name('logout');
+
+Route::middleware(['auth', 'permission:ver-mis-pedidos'])->group(function (): void {
+    Route::get('/mis-pedidos', [PedidosController::class, 'mine'])->name('pedidos.mine');
+});
 
 Route::middleware('auth')->group(function (): void {
     Route::get('/citas', [CitaController::class, 'index'])
@@ -51,6 +66,16 @@ Route::middleware('auth')->group(function (): void {
     Route::put('/inventario/prendas/{prenda}', [InventarioController::class, 'updatePrenda'])
         ->middleware('permission:gestionar-inventario')
         ->name('inventario.prendas.update');
+
+    Route::get('/pedidos', [PedidosController::class, 'index'])
+        ->middleware('permission:ver-pedidos')
+        ->name('pedidos.index');
+    Route::get('/pedidos/{pedido}', [PedidosController::class, 'show'])
+        ->middleware('permission:ver-pedidos')
+        ->name('pedidos.show');
+    Route::patch('/pedidos/{pedido}', [PedidosController::class, 'update'])
+        ->middleware('permission:gestionar-pedidos')
+        ->name('pedidos.update');
 
     Route::get('/ajustes', [AjustesController::class, 'index'])
         ->middleware('permission:gestionar-ajustes')

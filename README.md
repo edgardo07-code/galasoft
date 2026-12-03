@@ -75,3 +75,9 @@ El inventario permite editar productos, cambiar sus fotografías y controlar si 
 php artisan test
 npm run build
 ```
+
+### Carrito de alquiler y pedidos
+
+El catálogo permite seleccionar una unidad y un período de alquiler para agregarlo al carrito. El carrito está disponible para clientes con cuenta y para invitados; sus unidades se retienen durante 30 minutos y, al iniciar sesión como cliente, se asocian a su cuenta. Al confirmar, cada unidad genera una reserva dentro de un pedido y el cliente recibe un enlace privado de seguimiento. Los pedidos de invitados permanecen vinculados al enlace de seguimiento y no a una cuenta.
+
+Administradores y personal del atelier pueden consultar pedidos, actualizar su estado y, para entregas a domicilio, registrar manualmente la transportadora, el número de guía y los eventos de envío. Los pedidos quedan pendientes de confirmación manual del abono: no se procesa ningún pago en línea ni se consulta una API de transportadoras.

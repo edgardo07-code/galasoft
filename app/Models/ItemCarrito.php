@@ -11,6 +11,7 @@ class ItemCarrito extends Model
 
     protected $fillable = [
         'usuario_id',
+        'sesion_id',
         'unidad_prenda_id',
         'fecha_inicio',
         'fecha_fin',

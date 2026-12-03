@@ -28,14 +28,18 @@ class UserSeeder extends Seeder
                 'ver-inventario',
                 'gestionar-inventario',
                 'gestionar-ajustes',
+                'ver-pedidos',
+                'gestionar-pedidos',
             ],
             'modista_sastre' => [
                 'ver-citas',
                 'gestionar-citas',
                 'ver-inventario',
                 'gestionar-inventario',
+                'ver-pedidos',
+                'gestionar-pedidos',
             ],
-            'cliente' => [],
+            'cliente' => ['ver-mis-pedidos'],
         ];
 
         foreach ($roles as $name => $permissions) {
@@ -107,6 +111,7 @@ class UserSeeder extends Seeder
 
             if (! is_string($password) || $password === '') {
                 $missing[] = $key;
+
                 continue;
             }
 

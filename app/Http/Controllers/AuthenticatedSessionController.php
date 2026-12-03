@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\RentalCartService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -15,8 +16,9 @@ class AuthenticatedSessionController extends Controller
         return view('auth.login');
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, RentalCartService $cart): RedirectResponse
     {
+        $guestCartSessionId = $request->session()->getId();
         $credentials = $request->validate([
             'email' => ['required', 'email'],
             'password' => ['required', 'string'],
@@ -26,6 +28,14 @@ class AuthenticatedSessionController extends Controller
             throw ValidationException::withMessages([
                 'email' => __('auth.failed'),
             ]);
+        }
+
+        $user = $request->user();
+
+        if ($user->hasRole('cliente')) {
+            $cart->claimGuestCart($user, $guestCartSessionId);
+        } else {
+            $cart->forgetGuestCart($guestCartSessionId);
         }
 
         $request->session()->regenerate();

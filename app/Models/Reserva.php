@@ -13,11 +13,13 @@ class Reserva extends Model
     protected $fillable = [
         'codigo_reserva',
         'usuario_id',
+        'pedido_id',
         'unidad_prenda_id',
         'fecha_inicio',
         'fecha_fin',
         'bloqueado_hasta',
         'monto_total_alquiler',
+        'monto_deposito_garantia',
         'monto_abono',
         'saldo_pendiente',
         'costo_envio',
@@ -33,6 +35,7 @@ class Reserva extends Model
             'fecha_fin' => 'date',
             'bloqueado_hasta' => 'date',
             'monto_total_alquiler' => 'decimal:2',
+            'monto_deposito_garantia' => 'decimal:2',
             'monto_abono' => 'decimal:2',
             'saldo_pendiente' => 'decimal:2',
             'costo_envio' => 'decimal:2',
@@ -42,6 +45,11 @@ class Reserva extends Model
     public function usuario(): BelongsTo
     {
         return $this->belongsTo(User::class, 'usuario_id');
+    }
+
+    public function pedido(): BelongsTo
+    {
+        return $this->belongsTo(Pedido::class, 'pedido_id');
     }
 
     public function unidadPrenda(): BelongsTo

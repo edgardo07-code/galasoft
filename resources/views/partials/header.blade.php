@@ -44,8 +44,39 @@
                             Ajustes
                         </a>
                     @endcan
+                    @can('ver-pedidos')
+                        <a
+                            href="{{ route('pedidos.index') }}"
+                            @if(request()->routeIs('pedidos.index', 'pedidos.show')) aria-current="page" @endif
+                            class="text-[12px] font-semibold uppercase tracking-[0.08em] pb-1 transition-colors whitespace-nowrap shrink-0 {{ request()->routeIs('pedidos.index', 'pedidos.show') ? 'text-on-surface border-b border-secondary' : 'text-on-surface-variant hover:text-on-surface' }}"
+                        >
+                            Pedidos
+                        </a>
+                    @endcan
+                    @can('ver-mis-pedidos')
+                        <a
+                            href="{{ route('pedidos.mine') }}"
+                            @if(request()->routeIs('pedidos.mine')) aria-current="page" @endif
+                            class="text-[12px] font-semibold uppercase tracking-[0.08em] pb-1 transition-colors whitespace-nowrap shrink-0 {{ request()->routeIs('pedidos.mine') ? 'text-on-surface border-b border-secondary' : 'text-on-surface-variant hover:text-on-surface' }}"
+                        >
+                            Mis pedidos
+                        </a>
+                    @endcan
                 @endauth
             </nav>
+
+            <a
+                href="{{ route('carrito.index') }}"
+                aria-label="Carrito de alquiler: {{ $cartCount }} prendas"
+                class="relative w-9 h-9 rounded-full bg-surface-container-low text-on-surface flex items-center justify-center hover:bg-surface-container transition-colors shrink-0"
+            >
+                <span class="material-symbols-outlined text-[18px]">shopping_bag</span>
+                @if ($cartCount > 0)
+                    <span class="absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full bg-primary text-on-primary text-[10px] font-semibold flex items-center justify-center">
+                        {{ $cartCount }}
+                    </span>
+                @endif
+            </a>
 
             @auth
                 <form action="{{ route('logout') }}" method="POST">
@@ -114,6 +145,22 @@
                     class="py-2 text-[12px] font-semibold uppercase tracking-[0.08em] {{ request()->routeIs('ajustes.*') ? 'text-on-surface' : 'text-on-surface-variant' }}"
                 >
                     Ajustes
+                </a>
+            @endcan
+            @can('ver-pedidos')
+                <a
+                    href="{{ route('pedidos.index') }}"
+                    class="py-2 text-[12px] font-semibold uppercase tracking-[0.08em] {{ request()->routeIs('pedidos.index', 'pedidos.show') ? 'text-on-surface' : 'text-on-surface-variant' }}"
+                >
+                    Pedidos
+                </a>
+            @endcan
+            @can('ver-mis-pedidos')
+                <a
+                    href="{{ route('pedidos.mine') }}"
+                    class="py-2 text-[12px] font-semibold uppercase tracking-[0.08em] {{ request()->routeIs('pedidos.mine') ? 'text-on-surface' : 'text-on-surface-variant' }}"
+                >
+                    Mis pedidos
                 </a>
             @endcan
         @endauth

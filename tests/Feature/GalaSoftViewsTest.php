@@ -3,12 +3,14 @@
 use App\Models\AjusteAtelier;
 use App\Models\Categoria;
 use App\Models\Cita;
+use App\Models\ItemCarrito;
+use App\Models\Pedido;
 use App\Models\Prenda;
 use App\Models\UnidadPrenda;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -251,16 +253,21 @@ test('las rutas privadas redirigen a invitados y bloquean roles no autorizados',
 });
 
 test('el menú solo muestra las opciones permitidas por rol', function (): void {
-    $this->actingAs(User::role('modista_sastre')->firstOrFail())
+    $staff = User::role('modista_sastre')->firstOrFail();
+
+    $this->actingAs($staff)
         ->get(route('catalogo.index'))
         ->assertSee(route('citas.index'), false)
         ->assertSee(route('inventario.index'), false)
+        ->assertSee(route('pedidos.index'), false)
         ->assertDontSee('href="'.route('ajustes.index').'"', false);
 
     $this->actingAs(User::role('cliente')->firstOrFail())
         ->get(route('catalogo.index'))
         ->assertDontSee('href="'.route('citas.index').'"', false)
         ->assertDontSee('href="'.route('inventario.index').'"', false)
+        ->assertDontSee('href="'.route('pedidos.index').'"', false)
+        ->assertSee(route('pedidos.mine'), false)
         ->assertDontSee('href="'.route('ajustes.index').'"', false);
 });
 
@@ -276,9 +283,141 @@ test('Spatie asigna permisos de atelier según el rol', function (): void {
     $cliente = User::role('cliente')->firstOrFail();
 
     expect($administrador->can('gestionar-ajustes'))->toBeTrue()
+        ->and($modista->can('ver-pedidos'))->toBeTrue()
         ->and($modista->can('gestionar-citas'))->toBeTrue()
         ->and($modista->can('gestionar-ajustes'))->toBeFalse()
-        ->and($cliente->can('ver-citas'))->toBeFalse();
+        ->and($cliente->can('ver-citas'))->toBeFalse()
+        ->and($cliente->can('ver-mis-pedidos'))->toBeTrue();
+});
+
+test('una persona invitada puede crear y consultar un pedido desde su carrito', function (): void {
+    $unit = UnidadPrenda::with('prenda')
+        ->where('estado', 'disponible')
+        ->where('sku', '!=', '#GL-101')
+        ->firstOrFail();
+    $start = now()->addDays(60);
+    $end = $start->copy()->addDays(3);
+
+    $this->post(route('carrito.items.store'), [
+        'unidad_prenda_id' => $unit->id,
+        'fecha_inicio' => $start->toDateString(),
+        'fecha_fin' => $end->toDateString(),
+    ])->assertRedirect(route('carrito.index'));
+
+    $guestItem = ItemCarrito::whereNull('usuario_id')
+        ->where('sesion_id', session()->getId())
+        ->where('unidad_prenda_id', $unit->id)
+        ->firstOrFail();
+    expect($guestItem->fecha_inicio->toDateString())->toBe($start->toDateString());
+
+    $this->withCookie(config('session.cookie'), $guestItem->sesion_id)
+        ->post(route('carrito.checkout'), [
+            'nombre_cliente' => 'Laura Invitada',
+            'correo_cliente' => 'laura.invitada@example.test',
+            'telefono_cliente' => '+57 311 111 2233',
+            'metodo_entrega' => 'domicilio_vip',
+            'direccion_envio' => 'Calle 10 # 20-30, Bogotá',
+        ])->assertRedirect();
+
+    $pedido = Pedido::where('correo_cliente', 'laura.invitada@example.test')->firstOrFail();
+    expect($pedido->usuario_id)->toBeNull()
+        ->and($pedido->estado)->toBe('pendiente_abono')
+        ->and((float) $pedido->costo_envio)->toBe(35000.0)
+        ->and($pedido->reservas()->count())->toBe(1);
+
+    $this->assertDatabaseHas('reservas', [
+        'pedido_id' => $pedido->id,
+        'usuario_id' => null,
+        'unidad_prenda_id' => $unit->id,
+    ]);
+    $this->assertDatabaseMissing('items_carrito', ['id' => $guestItem->id]);
+    $this->get(route('pedidos.seguimiento', $pedido->token_seguimiento))
+        ->assertOk()
+        ->assertSee($pedido->codigo_pedido)
+        ->assertSee($unit->prenda->nombre);
+});
+
+test('iniciar sesión asocia el carrito de invitado con la cuenta cliente', function (): void {
+    $unit = UnidadPrenda::where('estado', 'disponible')
+        ->where('sku', '!=', '#GL-101')
+        ->firstOrFail();
+    $start = now()->addDays(70);
+
+    $this->post(route('carrito.items.store'), [
+        'unidad_prenda_id' => $unit->id,
+        'fecha_inicio' => $start->toDateString(),
+        'fecha_fin' => $start->copy()->addDays(2)->toDateString(),
+    ])->assertRedirect(route('carrito.index'));
+
+    $guestItem = ItemCarrito::whereNull('usuario_id')
+        ->where('unidad_prenda_id', $unit->id)
+        ->firstOrFail();
+    expect($guestItem->sesion_id)->toBe(session()->getId());
+
+    $client = User::role('cliente')->where('email', 'camila.restrepo@correo.com')->firstOrFail();
+    $this->withCookie(config('session.cookie'), $guestItem->sesion_id)
+        ->post(route('login.store'), [
+            'email' => $client->email,
+            'password' => 'test-client-password',
+        ])->assertRedirect(route('catalogo.index'));
+
+    expect($guestItem->fresh()->usuario_id)->toBe($client->id);
+    $this->assertDatabaseHas('items_carrito', [
+        'usuario_id' => $client->id,
+        'sesion_id' => null,
+        'unidad_prenda_id' => $unit->id,
+    ]);
+    $this->actingAs($client)->get(route('carrito.index'))
+        ->assertOk()
+        ->assertSee($unit->sku);
+    $this->get(route('pedidos.mine'))->assertOk();
+});
+
+test('administradores y empleados pueden actualizar pedidos y el tracking manual', function (): void {
+    $client = User::role('cliente')->firstOrFail();
+    $pedido = Pedido::create([
+        'codigo_pedido' => 'PED-TEST-10001',
+        'token_seguimiento' => str_repeat('T', 64),
+        'usuario_id' => $client->id,
+        'nombre_cliente' => $client->name,
+        'correo_cliente' => $client->email,
+        'telefono_cliente' => '+57 300 000 1111',
+        'metodo_entrega' => 'domicilio_vip',
+        'direccion_envio' => 'Carrera 10 # 20-30, Bogotá',
+        'subtotal_alquiler' => 300000,
+        'monto_deposito_garantia' => 0,
+        'costo_envio' => 35000,
+        'total' => 335000,
+        'monto_abono' => 90000,
+        'saldo_pendiente' => 245000,
+        'estado' => 'pendiente_abono',
+        'estado_envio' => 'pendiente',
+    ]);
+
+    $this->actingAs(User::role('modista_sastre')->firstOrFail())
+        ->get(route('pedidos.show', $pedido))
+        ->assertOk()
+        ->assertSee($pedido->codigo_pedido)
+        ->assertSee($client->email);
+
+    $this->patch(route('pedidos.update', $pedido), [
+        'estado' => 'confirmada',
+        'estado_envio' => 'en_transito',
+        'transportadora' => 'Servientrega',
+        'numero_guia' => 'GUIA-12345',
+        'descripcion_seguimiento' => 'El paquete fue recibido por la transportadora.',
+    ])->assertRedirect(route('pedidos.show', $pedido));
+
+    expect($pedido->fresh()->estado)->toBe('confirmada')
+        ->and($pedido->fresh()->estado_envio)->toBe('en_transito')
+        ->and($pedido->fresh()->numero_guia)->toBe('GUIA-12345');
+    $this->assertDatabaseHas('seguimientos_envio', [
+        'pedido_id' => $pedido->id,
+        'estado' => 'en_transito',
+        'descripcion' => 'El paquete fue recibido por la transportadora.',
+    ]);
+
+    $this->actingAs($client)->get(route('pedidos.index'))->assertForbidden();
 });
 
 test('la migración conserva los roles existentes al pasar a Spatie', function (): void {
