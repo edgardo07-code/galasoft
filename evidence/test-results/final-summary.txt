@@ -1,0 +1,3 @@
+php artisan test: PASS
+14 tests passed; 81 assertions; duration 4.753 s.
+Structured runner output preserved in final-php-artisan-test.txt.

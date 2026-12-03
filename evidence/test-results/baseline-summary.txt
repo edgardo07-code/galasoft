@@ -1,0 +1,7 @@
+Command: composer test (baseline)
+Resultado: passed
+Pruebas: 7
+Aprobadas: 7
+Aserciones: 42
+Duraci?n (ms): 2451
+Fallidas: 0
