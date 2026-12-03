@@ -245,7 +245,11 @@ test('las rutas privadas redirigen a invitados y bloquean roles no autorizados',
     $this->actingAs(User::role('cliente')->firstOrFail())
         ->get(route('inventario.index'))
         ->assertForbidden();
+    $this->actingAs(User::role('modista_sastre')->firstOrFail())
+        ->get(route('carrito.index'))
+        ->assertForbidden();
 
+    $this->actingAs(User::role('cliente')->firstOrFail());
     $prenda = Prenda::firstOrFail();
     $this->get(route('inventario.prendas.edit', $prenda))->assertForbidden();
     $this->put(route('inventario.prendas.update', $prenda), [])->assertForbidden();
@@ -260,6 +264,7 @@ test('el menú solo muestra las opciones permitidas por rol', function (): void 
         ->assertSee(route('citas.index'), false)
         ->assertSee(route('inventario.index'), false)
         ->assertSee(route('pedidos.index'), false)
+        ->assertDontSee('href="'.route('carrito.index').'"', false)
         ->assertDontSee('href="'.route('ajustes.index').'"', false);
 
     $this->actingAs(User::role('cliente')->firstOrFail())
@@ -268,13 +273,15 @@ test('el menú solo muestra las opciones permitidas por rol', function (): void 
         ->assertDontSee('href="'.route('inventario.index').'"', false)
         ->assertDontSee('href="'.route('pedidos.index').'"', false)
         ->assertSee(route('pedidos.mine'), false)
+        ->assertSee(route('carrito.index'), false)
         ->assertDontSee('href="'.route('ajustes.index').'"', false);
 });
 
 test('el menú de invitados presenta una sola entrada de inicio de sesión', function (): void {
     $response = $this->get(route('catalogo.index'));
 
-    expect(substr_count($response->getContent(), 'href="'.route('login').'"'))->toBe(1);
+    expect(substr_count($response->getContent(), 'href="'.route('login').'"'))->toBe(1)
+        ->and($response->getContent())->toContain('href="'.route('carrito.index').'"');
 });
 
 test('Spatie asigna permisos de atelier según el rol', function (): void {

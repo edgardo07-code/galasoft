@@ -65,18 +65,35 @@
                 @endauth
             </nav>
 
-            <a
-                href="{{ route('carrito.index') }}"
-                aria-label="Carrito de alquiler: {{ $cartCount }} prendas"
-                class="relative w-9 h-9 rounded-full bg-surface-container-low text-on-surface flex items-center justify-center hover:bg-surface-container transition-colors shrink-0"
-            >
-                <span class="material-symbols-outlined text-[18px]">shopping_bag</span>
-                @if ($cartCount > 0)
-                    <span class="absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full bg-primary text-on-primary text-[10px] font-semibold flex items-center justify-center">
-                        {{ $cartCount }}
-                    </span>
-                @endif
-            </a>
+            @guest
+                <a
+                    href="{{ route('carrito.index') }}"
+                    aria-label="Carrito de alquiler: {{ $cartCount }} prendas"
+                    class="relative w-9 h-9 rounded-full bg-surface-container-low text-on-surface flex items-center justify-center hover:bg-surface-container transition-colors shrink-0"
+                >
+                    <span class="material-symbols-outlined text-[18px]">shopping_bag</span>
+                    @if ($cartCount > 0)
+                        <span class="absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full bg-primary text-on-primary text-[10px] font-semibold flex items-center justify-center">
+                            {{ $cartCount }}
+                        </span>
+                    @endif
+                </a>
+            @else
+                @can('ver-mis-pedidos')
+                    <a
+                        href="{{ route('carrito.index') }}"
+                        aria-label="Carrito de alquiler: {{ $cartCount }} prendas"
+                        class="relative w-9 h-9 rounded-full bg-surface-container-low text-on-surface flex items-center justify-center hover:bg-surface-container transition-colors shrink-0"
+                    >
+                        <span class="material-symbols-outlined text-[18px]">shopping_bag</span>
+                        @if ($cartCount > 0)
+                            <span class="absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full bg-primary text-on-primary text-[10px] font-semibold flex items-center justify-center">
+                                {{ $cartCount }}
+                            </span>
+                        @endif
+                    </a>
+                @endcan
+            @endguest
 
             @auth
                 <form action="{{ route('logout') }}" method="POST">
