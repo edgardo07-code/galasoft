@@ -61,6 +61,8 @@ The Laravel framework is open-sourced software licensed under the [MIT license](
 
 El catálogo público está disponible en `/` y `/catalogo`. Administradores, empleados y clientes utilizan el mismo formulario de inicio de sesión en `/login`; después de autenticar, el sistema redirige según el rol de la cuenta. Las cuentas de cliente deben existir previamente en `users`; no se ofrece registro público. Las citas y el inventario están limitados a administradores y personal del atelier; los ajustes son exclusivos del administrador.
 
+Los roles y permisos se administran con Spatie Laravel Permission. El administrador puede gestionar citas, inventario y ajustes; el personal puede gestionar citas e inventario; los clientes no tienen acceso a esas áreas. Para cargar las cuentas de demostración en local, define `DEMO_ADMIN_PASSWORD`, `DEMO_STAFF_PASSWORD` y `DEMO_CLIENT_PASSWORD` en `.env` y ejecuta `php artisan db:seed --class=UserSeeder`. El seeder informa todas las variables faltantes y omite las cuentas de demostración en producción.
+
 Las fotografías de productos se cargan en formato JPG, PNG o WebP (hasta 5 MB) y se guardan en el disco público de Laravel. Después de configurar la aplicación, crea el enlace de almacenamiento público para servirlas:
 
 ```bash

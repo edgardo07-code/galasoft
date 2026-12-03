@@ -8,7 +8,10 @@ use App\Models\UnidadPrenda;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 
 uses(RefreshDatabase::class);
@@ -62,7 +65,7 @@ test('una persona invitada puede solicitar una cita y vuelve a la página anteri
 });
 
 test('el personal autorizado puede consultar, actualizar y eliminar una cita', function (): void {
-    $this->actingAs(User::where('rol', 'administrador')->firstOrFail());
+    $this->actingAs(User::role('administrador')->firstOrFail());
     $cita = Cita::where('estado', 'agendada')->firstOrFail();
 
     $this->get(route('citas.index'))
@@ -123,7 +126,7 @@ test('las citas rechazan turnos inválidos, pasados, ocupados y prendas de baja'
 });
 
 test('el inventario acepta descripción y color opcionales y actualiza estados', function (): void {
-    $this->actingAs(User::where('rol', 'administrador')->firstOrFail());
+    $this->actingAs(User::role('administrador')->firstOrFail());
     $categoria = Categoria::where('slug', 'vestidos')->firstOrFail();
     Storage::fake('public');
 
@@ -159,7 +162,7 @@ test('el inventario acepta descripción y color opcionales y actualiza estados',
 });
 
 test('el catálogo rechaza el alta de productos sin una imagen válida', function (): void {
-    $this->actingAs(User::where('rol', 'administrador')->firstOrFail());
+    $this->actingAs(User::role('administrador')->firstOrFail());
 
     $this->post(route('inventario.store'), [
         'nombre' => 'Producto sin fotografía',
@@ -173,7 +176,7 @@ test('el catálogo rechaza el alta de productos sin una imagen válida', functio
 });
 
 test('el personal puede editar los datos y la fotografía de un producto', function (): void {
-    $this->actingAs(User::where('rol', 'administrador')->firstOrFail());
+    $this->actingAs(User::role('administrador')->firstOrFail());
     Storage::fake('public');
     $prenda = Prenda::where('slug', 'vestido-colonne')->firstOrFail();
 
@@ -202,7 +205,7 @@ test('el personal puede editar los datos y la fotografía de un producto', funct
 });
 
 test('solo el administrador puede ver y guardar los ajustes del atelier', function (): void {
-    $this->actingAs(User::where('rol', 'administrador')->firstOrFail());
+    $this->actingAs(User::role('administrador')->firstOrFail());
     $this->get(route('ajustes.index'))
         ->assertOk()
         ->assertSee('Ajustes del Atelier')
@@ -237,7 +240,7 @@ test('las rutas privadas redirigen a invitados y bloquean roles no autorizados',
     $this->get(route('ajustes.index'))->assertRedirect(route('login'));
     $this->get(route('login'))->assertOk();
 
-    $this->actingAs(User::where('rol', 'cliente')->firstOrFail())
+    $this->actingAs(User::role('cliente')->firstOrFail())
         ->get(route('inventario.index'))
         ->assertForbidden();
 
@@ -248,13 +251,13 @@ test('las rutas privadas redirigen a invitados y bloquean roles no autorizados',
 });
 
 test('el menú solo muestra las opciones permitidas por rol', function (): void {
-    $this->actingAs(User::where('rol', 'modista_sastre')->firstOrFail())
+    $this->actingAs(User::role('modista_sastre')->firstOrFail())
         ->get(route('catalogo.index'))
         ->assertSee(route('citas.index'), false)
         ->assertSee(route('inventario.index'), false)
         ->assertDontSee('href="'.route('ajustes.index').'"', false);
 
-    $this->actingAs(User::where('rol', 'cliente')->firstOrFail())
+    $this->actingAs(User::role('cliente')->firstOrFail())
         ->get(route('catalogo.index'))
         ->assertDontSee('href="'.route('citas.index').'"', false)
         ->assertDontSee('href="'.route('inventario.index').'"', false)
@@ -265,6 +268,32 @@ test('el menú de invitados presenta una sola entrada de inicio de sesión', fun
     $response = $this->get(route('catalogo.index'));
 
     expect(substr_count($response->getContent(), 'href="'.route('login').'"'))->toBe(1);
+});
+
+test('Spatie asigna permisos de atelier según el rol', function (): void {
+    $administrador = User::role('administrador')->firstOrFail();
+    $modista = User::role('modista_sastre')->firstOrFail();
+    $cliente = User::role('cliente')->firstOrFail();
+
+    expect($administrador->can('gestionar-ajustes'))->toBeTrue()
+        ->and($modista->can('gestionar-citas'))->toBeTrue()
+        ->and($modista->can('gestionar-ajustes'))->toBeFalse()
+        ->and($cliente->can('ver-citas'))->toBeFalse();
+});
+
+test('la migración conserva los roles existentes al pasar a Spatie', function (): void {
+    Schema::table('users', function (Blueprint $table): void {
+        $table->string('rol')->default('cliente');
+    });
+
+    $user = User::factory()->create();
+    DB::table('users')->where('id', $user->id)->update(['rol' => 'modista_sastre']);
+
+    $migration = require database_path('migrations/2026_12_03_124600_migrate_legacy_user_roles_to_spatie_roles.php');
+    $migration->up();
+
+    expect($user->fresh()->hasRole('modista_sastre'))->toBeTrue()
+        ->and(Schema::hasColumn('users', 'rol'))->toBeFalse();
 });
 
 test('el usuario puede iniciar y cerrar sesión', function (): void {
@@ -294,7 +323,7 @@ test('todas las cuentas utilizan el mismo inicio de sesión y se redirigen por r
         'password' => 'test-client-password',
     ])->assertRedirect(route('catalogo.index'));
 
-    $this->assertAuthenticatedAs(User::where('rol', 'cliente')->firstOrFail());
+    $this->assertAuthenticatedAs(User::role('cliente')->firstOrFail());
     $this->get(route('citas.index'))->assertForbidden();
     $this->post(route('logout'));
 
@@ -303,7 +332,7 @@ test('todas las cuentas utilizan el mismo inicio de sesión y se redirigen por r
         'password' => 'test-staff-password',
     ])->assertRedirect(route('citas.index'));
 
-    $this->assertAuthenticatedAs(User::where('rol', 'modista_sastre')->firstOrFail());
+    $this->assertAuthenticatedAs(User::role('modista_sastre')->firstOrFail());
     $this->post(route('logout'));
 
     $this->post(route('login.store'), [
@@ -311,7 +340,7 @@ test('todas las cuentas utilizan el mismo inicio de sesión y se redirigen por r
         'password' => 'test-admin-password',
     ])->assertRedirect(route('citas.index'));
 
-    $this->assertAuthenticatedAs(User::where('rol', 'administrador')->firstOrFail());
+    $this->assertAuthenticatedAs(User::role('administrador')->firstOrFail());
 });
 
 test('el inicio de sesión limita intentos fallidos', function (): void {

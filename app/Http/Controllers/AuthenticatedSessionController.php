@@ -30,7 +30,7 @@ class AuthenticatedSessionController extends Controller
 
         $request->session()->regenerate();
 
-        $destination = Auth::user()->rol === 'cliente'
+        $destination = Auth::user()->hasRole('cliente')
             ? route('catalogo.index')
             : route('citas.index');
 

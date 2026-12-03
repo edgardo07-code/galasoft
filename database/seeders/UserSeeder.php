@@ -6,62 +6,119 @@ use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 use RuntimeException;
+use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
 
 class UserSeeder extends Seeder
 {
     public function run(): void
     {
+        if (app()->environment('production')) {
+            $this->command?->warn('Se omitieron los usuarios y permisos de demostración en producción.');
+
+            return;
+        }
+
+        $passwords = $this->passwordsFromEnvironment();
+
+        $roles = [
+            'administrador' => [
+                'ver-citas',
+                'gestionar-citas',
+                'ver-inventario',
+                'gestionar-inventario',
+                'gestionar-ajustes',
+            ],
+            'modista_sastre' => [
+                'ver-citas',
+                'gestionar-citas',
+                'ver-inventario',
+                'gestionar-inventario',
+            ],
+            'cliente' => [],
+        ];
+
+        foreach ($roles as $name => $permissions) {
+            $role = Role::findOrCreate($name, 'web');
+
+            foreach ($permissions as $permission) {
+                Permission::findOrCreate($permission, 'web');
+            }
+
+            $role->syncPermissions($permissions);
+        }
+
         $usuarios = [
             [
                 'name' => 'Administrador Atelier',
                 'email' => 'admin@galasoft.co',
-                'password' => $this->passwordFromEnvironment('DEMO_ADMIN_PASSWORD'),
+                'password' => $passwords['administrador'],
                 'telefono' => '+57 300 111 2233',
-                'rol' => 'administrador',
+                'role' => 'administrador',
                 'email_verified_at' => now(),
             ],
             [
                 'name' => 'Elena Morales (Modista Jefe)',
                 'email' => 'modista@galasoft.co',
-                'password' => $this->passwordFromEnvironment('DEMO_STAFF_PASSWORD'),
+                'password' => $passwords['modista_sastre'],
                 'telefono' => '+57 300 444 5566',
-                'rol' => 'modista_sastre',
+                'role' => 'modista_sastre',
                 'email_verified_at' => now(),
             ],
             [
                 'name' => 'María Camila Restrepo',
                 'email' => 'camila.restrepo@correo.com',
-                'password' => $this->passwordFromEnvironment('DEMO_CLIENT_PASSWORD'),
+                'password' => $passwords['cliente'],
                 'telefono' => '+57 315 890 1234',
-                'rol' => 'cliente',
+                'role' => 'cliente',
                 'email_verified_at' => now(),
             ],
             [
                 'name' => 'Valeria Mendoza',
                 'email' => 'valeria.mendoza@correo.com',
-                'password' => $this->passwordFromEnvironment('DEMO_CLIENT_PASSWORD'),
+                'password' => $passwords['cliente'],
                 'telefono' => '+57 310 555 6789',
-                'rol' => 'cliente',
+                'role' => 'cliente',
                 'email_verified_at' => now(),
             ],
         ];
 
         foreach ($usuarios as $usuario) {
-            User::updateOrCreate(
-                ['email' => $usuario['email']],
-                $usuario
-            );
+            $role = $usuario['role'];
+            unset($usuario['role']);
+
+            $user = User::updateOrCreate(['email' => $usuario['email']], $usuario);
+            $user->syncRoles($role);
         }
     }
 
-    private function passwordFromEnvironment(string $variable): string
+    private function passwordsFromEnvironment(): array
     {
-        $password = env($variable);
+        $passwordKeys = [
+            'administrador' => 'DEMO_ADMIN_PASSWORD',
+            'modista_sastre' => 'DEMO_STAFF_PASSWORD',
+            'cliente' => 'DEMO_CLIENT_PASSWORD',
+        ];
+        $passwords = [];
+        $missing = [];
 
-        if (! is_string($password) || $password === '') {
-            throw new RuntimeException("Define {$variable} antes de cargar los usuarios de demostración.");
+        foreach ($passwordKeys as $role => $key) {
+            $password = config('galasoft.demo_passwords.'.$role);
+
+            if (! is_string($password) || $password === '') {
+                $missing[] = $key;
+                continue;
+            }
+
+            $passwords[$role] = Hash::make($password);
         }
 
-        return Hash::make($password);
+        if ($missing !== []) {
+            throw new RuntimeException(
+                'Define estas variables antes de cargar los usuarios de demostración: '.implode(', ', $missing).'.'
+            );
+        }
+
+        return $passwords;
     }
 }

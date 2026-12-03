@@ -25,21 +25,37 @@ Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])
     ->middleware('auth')
     ->name('logout');
 
-Route::middleware(['auth', 'role:administrador,modista_sastre'])->group(function (): void {
-    Route::get('/citas', [CitaController::class, 'index'])->name('citas.index');
-    Route::patch('/citas/{cita}', [CitaController::class, 'update'])->name('citas.update');
-    Route::delete('/citas/{cita}', [CitaController::class, 'destroy'])->name('citas.destroy');
+Route::middleware('auth')->group(function (): void {
+    Route::get('/citas', [CitaController::class, 'index'])
+        ->middleware('permission:ver-citas')
+        ->name('citas.index');
+    Route::patch('/citas/{cita}', [CitaController::class, 'update'])
+        ->middleware('permission:gestionar-citas')
+        ->name('citas.update');
+    Route::delete('/citas/{cita}', [CitaController::class, 'destroy'])
+        ->middleware('permission:gestionar-citas')
+        ->name('citas.destroy');
 
-    Route::get('/inventario', [InventarioController::class, 'index'])->name('inventario.index');
-    Route::post('/inventario', [InventarioController::class, 'store'])->name('inventario.store');
-    Route::patch('/inventario/{inventario}', [InventarioController::class, 'update'])->name('inventario.update');
+    Route::get('/inventario', [InventarioController::class, 'index'])
+        ->middleware('permission:ver-inventario')
+        ->name('inventario.index');
+    Route::post('/inventario', [InventarioController::class, 'store'])
+        ->middleware('permission:gestionar-inventario')
+        ->name('inventario.store');
+    Route::patch('/inventario/{inventario}', [InventarioController::class, 'update'])
+        ->middleware('permission:gestionar-inventario')
+        ->name('inventario.update');
     Route::get('/inventario/prendas/{prenda}/editar', [InventarioController::class, 'edit'])
+        ->middleware('permission:gestionar-inventario')
         ->name('inventario.prendas.edit');
     Route::put('/inventario/prendas/{prenda}', [InventarioController::class, 'updatePrenda'])
+        ->middleware('permission:gestionar-inventario')
         ->name('inventario.prendas.update');
-});
 
-Route::middleware(['auth', 'role:administrador'])->group(function (): void {
-    Route::get('/ajustes', [AjustesController::class, 'index'])->name('ajustes.index');
-    Route::put('/ajustes', [AjustesController::class, 'update'])->name('ajustes.update');
+    Route::get('/ajustes', [AjustesController::class, 'index'])
+        ->middleware('permission:gestionar-ajustes')
+        ->name('ajustes.index');
+    Route::put('/ajustes', [AjustesController::class, 'update'])
+        ->middleware('permission:gestionar-ajustes')
+        ->name('ajustes.update');
 });

@@ -2,7 +2,7 @@ Verificación de autenticación, catálogo e interfaz
 Fecha: 2026-12-03
 
 Pruebas automatizadas:
-- php artisan test: aprobado, 18 pruebas y 121 aserciones; incluye acceso compartido, redirección por rol y una sola entrada de login en el menú.
+- php artisan test: aprobado, 20 pruebas y 127 aserciones; incluye acceso compartido, redirección por rol, permisos Spatie, migración de roles existentes y una sola entrada de login en el menú.
 - vendor\bin\pint --test: aprobado.
 - npm run build: aprobado. Aviso no bloqueante: falta el paquete opcional fontaine para optimizar alternativas de fuentes.
 - php artisan storage:link: vínculo público creado.

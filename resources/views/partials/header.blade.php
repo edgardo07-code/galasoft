@@ -17,7 +17,7 @@
                     Catálogo
                 </a>
                 @auth
-                    @if (in_array(auth()->user()->rol, ['administrador', 'modista_sastre'], true))
+                    @can('ver-citas')
                         <a
                             href="{{ route('citas.index') }}"
                             @if(request()->routeIs('citas.*')) aria-current="page" @endif
@@ -25,6 +25,8 @@
                         >
                             Citas
                         </a>
+                    @endcan
+                    @can('ver-inventario')
                         <a
                             href="{{ route('inventario.index') }}"
                             @if(request()->routeIs('inventario.*')) aria-current="page" @endif
@@ -32,8 +34,8 @@
                         >
                             Inventario
                         </a>
-                    @endif
-                    @if (auth()->user()->rol === 'administrador')
+                    @endcan
+                    @can('gestionar-ajustes')
                         <a
                             href="{{ route('ajustes.index') }}"
                             @if(request()->routeIs('ajustes.*')) aria-current="page" @endif
@@ -41,7 +43,7 @@
                         >
                             Ajustes
                         </a>
-                    @endif
+                    @endcan
                 @endauth
             </nav>
 
@@ -90,28 +92,30 @@
             Catálogo
         </a>
         @auth
-            @if (in_array(auth()->user()->rol, ['administrador', 'modista_sastre'], true))
+            @can('ver-citas')
                 <a
                     href="{{ route('citas.index') }}"
                     class="py-2 text-[12px] font-semibold uppercase tracking-[0.08em] {{ request()->routeIs('citas.*') ? 'text-on-surface' : 'text-on-surface-variant' }}"
                 >
                     Citas
                 </a>
+            @endcan
+            @can('ver-inventario')
                 <a
                     href="{{ route('inventario.index') }}"
                     class="py-2 text-[12px] font-semibold uppercase tracking-[0.08em] {{ request()->routeIs('inventario.*') ? 'text-on-surface' : 'text-on-surface-variant' }}"
                 >
                     Inventario
                 </a>
-            @endif
-            @if (auth()->user()->rol === 'administrador')
+            @endcan
+            @can('gestionar-ajustes')
                 <a
                     href="{{ route('ajustes.index') }}"
                     class="py-2 text-[12px] font-semibold uppercase tracking-[0.08em] {{ request()->routeIs('ajustes.*') ? 'text-on-surface' : 'text-on-surface-variant' }}"
                 >
                     Ajustes
                 </a>
-            @endif
+            @endcan
         @endauth
     </nav>
 </header>
