@@ -1,5 +1,5 @@
-<div class="hidden fixed inset-0 z-50 bg-primary/35 backdrop-blur-sm items-center justify-center p-space-md" id="rent-modal" role="dialog" aria-modal="true" aria-labelledby="modal-garment-name">
-    <div class="bg-surface-container-lowest rounded-lg shadow-xl max-w-lg w-full p-space-xl flex flex-col gap-space-lg">
+<div class="hidden fixed inset-0 z-50 bg-primary/35 backdrop-blur-sm items-start sm:items-center justify-center overflow-y-auto p-space-sm sm:p-space-md" id="rent-modal" role="dialog" aria-modal="true" aria-labelledby="modal-garment-name">
+    <div class="modal-panel bg-surface-container-lowest rounded-lg shadow-xl max-w-lg w-full p-4 sm:p-space-xl flex flex-col gap-space-lg">
         <div class="flex items-start justify-between gap-space-md">
             <div>
                 <span class="text-[11px] font-semibold uppercase tracking-[0.1em] text-secondary">
@@ -135,7 +135,7 @@
                 >{{ old('notas_modista') }}</textarea>
             </div>
 
-            <div class="flex items-center justify-end gap-space-md pt-space-sm">
+            <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 sm:gap-space-md pt-space-sm">
                 <button
                     type="button"
                     id="cancel-modal"

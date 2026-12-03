@@ -56,3 +56,20 @@ If you discover a security vulnerability within Laravel, please send an e-mail t
 ## License
 
 The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+
+## GalaSoft PMV
+
+El catálogo público está disponible en `/` y `/catalogo`. El personal del atelier inicia sesión en `/login`; los clientes, en `/cliente/login`. Las cuentas de cliente deben existir previamente en `users`; no se ofrece registro público. Las citas y el inventario están limitados a administradores y personal del atelier; los ajustes son exclusivos del administrador.
+
+Las fotografías de productos se cargan en formato JPG, PNG o WebP (hasta 5 MB) y se guardan en el disco público de Laravel. Después de configurar la aplicación, crea el enlace de almacenamiento público para servirlas:
+
+```bash
+php artisan storage:link
+```
+
+El inventario permite editar productos, cambiar sus fotografías y controlar si aparecen en el catálogo público. Ejecuta las verificaciones con:
+
+```bash
+php artisan test
+npm run build
+```

@@ -249,12 +249,14 @@
 
                 modal.classList.remove('hidden');
                 modal.classList.add('flex');
+                document.body.classList.add('overflow-hidden');
             });
         });
 
         function closeModal() {
             modal.classList.add('hidden');
             modal.classList.remove('flex');
+            document.body.classList.remove('overflow-hidden');
         }
 
         closeModalBtn.addEventListener('click', closeModal);

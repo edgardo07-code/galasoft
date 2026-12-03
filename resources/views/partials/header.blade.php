@@ -43,6 +43,20 @@
                         </a>
                     @endif
                 @endauth
+                @guest
+                    <a
+                        href="{{ route('login') }}"
+                        class="text-[12px] font-semibold uppercase tracking-[0.08em] pb-1 text-on-surface-variant hover:text-on-surface whitespace-nowrap"
+                    >
+                        Acceso atelier
+                    </a>
+                    <a
+                        href="{{ route('cliente.login') }}"
+                        class="text-[12px] font-semibold uppercase tracking-[0.08em] pb-1 text-on-surface-variant hover:text-on-surface whitespace-nowrap"
+                    >
+                        Clientes
+                    </a>
+                @endguest
             </nav>
 
             @auth
@@ -113,6 +127,14 @@
                 </a>
             @endif
         @endauth
+        @guest
+            <a href="{{ route('login') }}" class="py-2 text-[12px] font-semibold uppercase tracking-[0.08em] text-on-surface-variant">
+                Acceso atelier
+            </a>
+            <a href="{{ route('cliente.login') }}" class="py-2 text-[12px] font-semibold uppercase tracking-[0.08em] text-on-surface-variant">
+                Acceso clientes
+            </a>
+        @endguest
     </nav>
 </header>
 

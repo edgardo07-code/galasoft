@@ -8,8 +8,17 @@ use App\Models\UnidadPrenda;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 
 uses(RefreshDatabase::class);
+
+function validPngUpload(string $name): UploadedFile
+{
+    $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC', true);
+
+    return UploadedFile::fake()->createWithContent($name, $png ?: '');
+}
 
 beforeEach(function (): void {
     $this->seed(DatabaseSeeder::class);
@@ -116,10 +125,13 @@ test('las citas rechazan turnos inválidos, pasados, ocupados y prendas de baja'
 test('el inventario acepta descripción y color opcionales y actualiza estados', function (): void {
     $this->actingAs(User::where('rol', 'administrador')->firstOrFail());
     $categoria = Categoria::where('slug', 'vestidos')->firstOrFail();
+    Storage::fake('public');
 
     $this->get(route('inventario.index'))
         ->assertOk()
         ->assertSee('Inventario de Prendas')
+        ->assertSee('Editar producto')
+        ->assertSee('Fotografía del producto')
         ->assertSee('#GL-101')
         ->assertSee('#GL-509');
 
@@ -129,9 +141,11 @@ test('el inventario acepta descripción y color opcionales y actualiza estados',
         'categoria_id' => $categoria->id,
         'talla' => 'S / 36',
         'tarifa_alquiler_dia' => 195000,
+        'imagen' => validPngUpload('vestido-lumiere.png'),
     ])->assertRedirect();
 
     $prenda = Prenda::where('slug', 'vestido-lumiere')->firstOrFail();
+    Storage::disk('public')->assertExists($prenda->url_imagen);
     $unidad = $prenda->unidades()->firstOrFail();
     expect($unidad->estado)->toBe('disponible')
         ->and($unidad->color)->toBe('Estándar')
@@ -142,6 +156,49 @@ test('el inventario acepta descripción y color opcionales y actualiza estados',
     ])->assertRedirect();
 
     expect($unidad->fresh()->estado)->toBe('tintoreria_mantenimiento');
+});
+
+test('el catálogo rechaza el alta de productos sin una imagen válida', function (): void {
+    $this->actingAs(User::where('rol', 'administrador')->firstOrFail());
+
+    $this->post(route('inventario.store'), [
+        'nombre' => 'Producto sin fotografía',
+        'composicion_tela' => 'Seda',
+        'categoria_id' => Categoria::firstOrFail()->id,
+        'talla' => 'M',
+        'tarifa_alquiler_dia' => 180000,
+    ])->assertSessionHasErrors('imagen');
+
+    expect(Prenda::where('nombre', 'Producto sin fotografía')->exists())->toBeFalse();
+});
+
+test('el personal puede editar los datos y la fotografía de un producto', function (): void {
+    $this->actingAs(User::where('rol', 'administrador')->firstOrFail());
+    Storage::fake('public');
+    $prenda = Prenda::where('slug', 'vestido-colonne')->firstOrFail();
+
+    $this->get(route('inventario.prendas.edit', $prenda))
+        ->assertOk()
+        ->assertSee('Editar producto')
+        ->assertSee('Cambiar fotografía');
+
+    $this->put(route('inventario.prendas.update', $prenda), [
+        'nombre' => 'Vestido Colonne Renovado',
+        'categoria_id' => $prenda->categoria_id,
+        'composicion_tela' => 'Seda italiana',
+        'tarifa_alquiler_dia' => 205000,
+        'deposito_garantia' => 50000,
+        'descripcion' => 'Descripción actualizada.',
+        'activo' => '0',
+        'imagen' => validPngUpload('colonne-renovado.png'),
+    ])->assertRedirect(route('inventario.index'));
+
+    $prenda->refresh();
+    expect($prenda->nombre)->toBe('Vestido Colonne Renovado')
+        ->and($prenda->slug)->toBe('vestido-colonne-renovado')
+        ->and((float) $prenda->tarifa_alquiler_dia)->toBe(205000.0)
+        ->and($prenda->activo)->toBeFalse();
+    Storage::disk('public')->assertExists($prenda->url_imagen);
 });
 
 test('solo el administrador puede ver y guardar los ajustes del atelier', function (): void {
@@ -178,11 +235,15 @@ test('las rutas privadas redirigen a invitados y bloquean roles no autorizados',
     $this->get(route('citas.index'))->assertRedirect(route('login'));
     $this->get(route('inventario.index'))->assertRedirect(route('login'));
     $this->get(route('ajustes.index'))->assertRedirect(route('login'));
+    $this->get(route('cliente.login'))->assertOk();
 
     $this->actingAs(User::where('rol', 'cliente')->firstOrFail())
         ->get(route('inventario.index'))
         ->assertForbidden();
 
+    $prenda = Prenda::firstOrFail();
+    $this->get(route('inventario.prendas.edit', $prenda))->assertForbidden();
+    $this->put(route('inventario.prendas.update', $prenda), [])->assertForbidden();
     $this->get(route('ajustes.index'))->assertForbidden();
 });
 
@@ -212,6 +273,45 @@ test('el usuario puede iniciar y cerrar sesión', function (): void {
         ->assertRedirect(route('catalogo.index'))
         ->assertSessionHas('status');
 
+    $this->assertGuest();
+});
+
+test('el personal y las cuentas de clientes tienen accesos separados por rol', function (): void {
+    $this->get(route('cliente.login'))
+        ->assertOk()
+        ->assertSee('Acceso de clientes')
+        ->assertSee('Acceso del atelier');
+
+    $this->post(route('cliente.login.store'), [
+        'email' => 'camila.restrepo@correo.com',
+        'password' => 'test-client-password',
+    ])->assertRedirect(route('catalogo.index'));
+
+    $this->assertAuthenticatedAs(User::where('rol', 'cliente')->firstOrFail());
+    $this->post(route('logout'));
+
+    $this->post(route('login.store'), [
+        'email' => 'modista@galasoft.co',
+        'password' => 'test-staff-password',
+    ])->assertRedirect(route('citas.index'));
+
+    $this->assertAuthenticatedAs(User::where('rol', 'modista_sastre')->firstOrFail());
+    $this->post(route('logout'));
+
+    $this->from(route('login'))
+        ->post(route('login.store'), [
+            'email' => 'camila.restrepo@correo.com',
+            'password' => 'test-client-password',
+        ])
+        ->assertSessionHasErrors('email');
+    $this->assertGuest();
+
+    $this->from(route('cliente.login'))
+        ->post(route('cliente.login.store'), [
+            'email' => 'admin@galasoft.co',
+            'password' => 'test-admin-password',
+        ])
+        ->assertSessionHasErrors('email');
     $this->assertGuest();
 });
 

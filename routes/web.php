@@ -15,6 +15,12 @@ Route::middleware('guest')->group(function (): void {
     Route::post('/login', [AuthenticatedSessionController::class, 'store'])
         ->middleware('throttle:login')
         ->name('login.store');
+
+    Route::get('/cliente/login', [AuthenticatedSessionController::class, 'createClient'])
+        ->name('cliente.login');
+    Route::post('/cliente/login', [AuthenticatedSessionController::class, 'storeClient'])
+        ->middleware('throttle:login')
+        ->name('cliente.login.store');
 });
 
 Route::post('/citas', [CitaController::class, 'store'])
@@ -33,6 +39,10 @@ Route::middleware(['auth', 'role:administrador,modista_sastre'])->group(function
     Route::get('/inventario', [InventarioController::class, 'index'])->name('inventario.index');
     Route::post('/inventario', [InventarioController::class, 'store'])->name('inventario.store');
     Route::patch('/inventario/{inventario}', [InventarioController::class, 'update'])->name('inventario.update');
+    Route::get('/inventario/prendas/{prenda}/editar', [InventarioController::class, 'edit'])
+        ->name('inventario.prendas.edit');
+    Route::put('/inventario/prendas/{prenda}', [InventarioController::class, 'updatePrenda'])
+        ->name('inventario.prendas.update');
 });
 
 Route::middleware(['auth', 'role:administrador'])->group(function (): void {
