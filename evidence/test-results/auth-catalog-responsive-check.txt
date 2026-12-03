@@ -1,0 +1,17 @@
+Verificación de autenticación, catálogo e interfaz
+Fecha: 2026-12-03
+
+Pruebas automatizadas:
+- php artisan test: aprobado, 17 pruebas y 119 aserciones.
+- vendor\bin\pint --test: aprobado.
+- npm run build: aprobado. Aviso no bloqueante: falta el paquete opcional fontaine para optimizar alternativas de fuentes.
+- php artisan storage:link: vínculo público creado.
+
+Comprobación real en navegador:
+- Catálogo y accesos de personal/clientes: 320, 375, 430, 768, 1024 y 1440 px; sin desbordamiento horizontal.
+- Citas, inventario, edición de producto y ajustes: 320, 768 y 1440 px; sin desbordamiento horizontal.
+- Inventario: tarjetas de unidad visibles y tabla oculta a 320 px; tabla visible desde 768 px.
+- Modal del catálogo a 320 × 640 px: el panel limita su alto al viewport y permite desplazamiento vertical interno.
+- Inicio y cierre de sesión de la cuenta temporal de QA verificados; la cuenta temporal fue eliminada después de la prueba.
+
+No se hicieron cambios de datos personales ni se utilizaron contraseñas de cuentas existentes.
