@@ -56,3 +56,28 @@ If you discover a security vulnerability within Laravel, please send an e-mail t
 ## License
 
 The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+
+## GalaSoft PMV
+
+El catálogo público está disponible en `/` y `/catalogo`. Administradores, empleados y clientes utilizan el mismo formulario de inicio de sesión en `/login`; después de autenticar, el sistema redirige según el rol de la cuenta. Las cuentas de cliente deben existir previamente en `users`; no se ofrece registro público. Las citas y el inventario están limitados a administradores y personal del atelier; los ajustes son exclusivos del administrador.
+
+Los roles y permisos se administran con Spatie Laravel Permission. El administrador puede gestionar citas, inventario y ajustes; el personal puede gestionar citas e inventario; los clientes no tienen acceso a esas áreas. Para cargar las cuentas de demostración en local, define `DEMO_ADMIN_PASSWORD`, `DEMO_STAFF_PASSWORD` y `DEMO_CLIENT_PASSWORD` en `.env` y ejecuta `php artisan db:seed --class=UserSeeder`. El seeder informa todas las variables faltantes y omite las cuentas de demostración en producción.
+
+Las fotografías de productos se cargan en formato JPG, PNG o WebP (hasta 5 MB) y se guardan en el disco público de Laravel. Después de configurar la aplicación, crea el enlace de almacenamiento público para servirlas:
+
+```bash
+php artisan storage:link
+```
+
+El inventario permite editar productos, cambiar sus fotografías y controlar si aparecen en el catálogo público. Ejecuta las verificaciones con:
+
+```bash
+php artisan test
+npm run build
+```
+
+### Carrito de alquiler y pedidos
+
+El catálogo permite seleccionar una unidad y un período de alquiler para agregarlo al carrito. El carrito está disponible para clientes con cuenta y para invitados; sus unidades se retienen durante 30 minutos y, al iniciar sesión como cliente, se asocian a su cuenta. Al confirmar, cada unidad genera una reserva dentro de un pedido y el cliente recibe un enlace privado de seguimiento. Los pedidos de invitados permanecen vinculados al enlace de seguimiento y no a una cuenta.
+
+Administradores y personal del atelier pueden consultar pedidos, actualizar su estado y, para entregas a domicilio, registrar manualmente la transportadora, el número de guía y los eventos de envío. Los pedidos quedan pendientes de confirmación manual del abono: no se procesa ningún pago en línea ni se consulta una API de transportadoras.

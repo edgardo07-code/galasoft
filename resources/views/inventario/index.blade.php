@@ -72,7 +72,46 @@
         </div>
     </section>
 
-    <section class="w-full pb-space-xl overflow-x-auto">
+    <section class="w-full pb-space-xl">
+        <div class="mb-space-xl">
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-space-sm mb-space-md">
+                <div>
+                    <span class="text-[11px] font-semibold uppercase text-secondary tracking-[0.12em]">Catálogo</span>
+                    <h2 class="font-serif text-2xl font-semibold text-on-surface">Productos</h2>
+                </div>
+                <p class="text-xs text-on-surface-variant">{{ $prendas->count() }} productos</p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-space-md">
+                @forelse ($prendas as $prenda)
+                    <article class="bg-surface-container-lowest rounded-lg border border-outline-variant/25 p-space-md flex gap-space-md min-w-0">
+                        <img
+                            src="{{ $prenda->imagenUrl() }}"
+                            alt="{{ $prenda->nombre }}"
+                            class="w-20 h-24 sm:w-24 sm:h-28 object-cover rounded bg-surface-container-low shrink-0"
+                        />
+                        <div class="flex flex-col min-w-0 flex-1">
+                            <span class="text-[10px] font-semibold uppercase tracking-[0.08em] text-secondary truncate">
+                                {{ $prenda->categoria?->nombre ?? 'Sin categoría' }}
+                                · {{ $prenda->activo ? 'Activo' : 'Oculto' }}
+                            </span>
+                            <h3 class="font-serif text-lg leading-6 font-medium text-on-surface line-clamp-2">{{ $prenda->nombre }}</h3>
+                            <p class="text-xs text-on-surface-variant truncate">{{ $prenda->composicion_tela }}</p>
+                            <p class="text-sm font-semibold tabular-nums mt-1">${{ number_format((float) $prenda->tarifa_alquiler_dia, 0, ',', '.') }} / día</p>
+                            <a
+                                href="{{ route('inventario.prendas.edit', $prenda) }}"
+                                class="mt-auto pt-2 text-xs font-semibold text-secondary underline underline-offset-2"
+                            >
+                                Editar producto
+                            </a>
+                        </div>
+                    </article>
+                @empty
+                    <p class="text-sm text-on-surface-variant">Aún no hay productos en el catálogo.</p>
+                @endforelse
+            </div>
+        </div>
+
+        <div class="hidden md:block overflow-x-auto rounded-lg">
         <div class="bg-surface-container-lowest rounded-lg shadow-sm border border-outline-variant/25 overflow-hidden min-w-[760px]">
             <table class="w-full text-left border-collapse">
                 <thead>
@@ -142,12 +181,57 @@
                 </tbody>
             </table>
         </div>
+        </div>
+
+        <div class="grid grid-cols-1 gap-3 md:hidden">
+            @forelse ($unidades as $unidad)
+                <article class="bg-surface-container-lowest rounded-lg shadow-sm border border-outline-variant/25 p-space-md">
+                    <div class="flex gap-space-md items-start">
+                        <img
+                            src="{{ $unidad->prenda->imagenUrl() }}"
+                            alt="{{ $unidad->prenda->nombre }}"
+                            class="w-16 h-20 object-cover rounded bg-surface-container-low shrink-0"
+                        />
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-start justify-between gap-2">
+                                <div class="min-w-0">
+                                    <h3 class="font-serif text-lg leading-6 font-medium text-on-surface break-words">{{ $unidad->prenda->nombre }}</h3>
+                                    <p class="text-xs text-on-surface-variant">{{ $unidad->sku }} · Talla {{ $unidad->talla }}@if ($unidad->color) · {{ $unidad->color }}@endif</p>
+                                </div>
+                                <span class="text-xs font-semibold tabular-nums whitespace-nowrap">${{ number_format((float) $unidad->prenda->tarifa_alquiler_dia, 0, ',', '.') }}</span>
+                            </div>
+                            <p class="text-xs text-on-surface-variant mt-1">{{ $unidad->prenda->categoria?->nombre ?? '—' }}</p>
+                            <form action="{{ route('inventario.update', $unidad) }}" method="POST" class="mt-3">
+                                @csrf
+                                @method('PATCH')
+                                <label for="mobile-estado-{{ $unidad->id }}" class="block text-[10px] font-semibold uppercase tracking-[0.08em] text-on-surface-variant mb-1">Estado en taller</label>
+                                <select
+                                    id="mobile-estado-{{ $unidad->id }}"
+                                    name="estado"
+                                    aria-label="Estado en taller para {{ $unidad->sku }}"
+                                    onchange="this.form.submit()"
+                                    class="w-full h-11 px-3 rounded bg-surface-container-low text-sm font-semibold text-on-surface cursor-pointer"
+                                >
+                                    @foreach (\App\Models\UnidadPrenda::ESTADOS as $valor => $etiqueta)
+                                        <option value="{{ $valor }}" @selected($unidad->estado === $valor)>{{ $etiqueta }}</option>
+                                    @endforeach
+                                </select>
+                            </form>
+                        </div>
+                    </div>
+                </article>
+            @empty
+                <div class="py-12 text-center bg-surface-container-lowest rounded-lg border border-outline-variant/30 text-sm text-on-surface-variant">
+                    No hay unidades registradas con los filtros seleccionados.
+                </div>
+            @endforelse
+        </div>
     </section>
 </div>
 
 {{-- Modal para incorporar prenda al inventario --}}
-<div class="hidden fixed inset-0 z-50 bg-primary/35 backdrop-blur-sm items-center justify-center p-space-md" id="garment-modal" role="dialog" aria-modal="true" aria-labelledby="garment-modal-title">
-    <div class="bg-surface-container-lowest rounded-lg shadow-xl max-w-lg w-full p-space-xl flex flex-col gap-space-lg">
+<div class="hidden fixed inset-0 z-50 bg-primary/35 backdrop-blur-sm items-start sm:items-center justify-center overflow-y-auto p-space-sm sm:p-space-md" id="garment-modal" role="dialog" aria-modal="true" aria-labelledby="garment-modal-title">
+    <div class="modal-panel bg-surface-container-lowest rounded-lg shadow-xl max-w-lg w-full p-4 sm:p-space-xl flex flex-col gap-space-lg">
         <div class="flex items-start justify-between gap-space-md">
             <div>
                 <span class="text-[11px] font-semibold uppercase tracking-[0.1em] text-secondary">
@@ -162,7 +246,7 @@
             </button>
         </div>
 
-        <form action="{{ route('inventario.store') }}" method="POST" class="flex flex-col gap-space-md">
+        <form action="{{ route('inventario.store') }}" method="POST" enctype="multipart/form-data" class="flex flex-col gap-space-md">
             @csrf
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-space-md">
@@ -176,6 +260,7 @@
                         type="text"
                         required
                         maxlength="180"
+                        value="{{ old('nombre') }}"
                         placeholder="Ej. Vestido Lumière"
                         class="w-full h-11 px-space-md rounded bg-surface-container-low text-[13px] text-on-surface focus:outline-none focus:ring-1 focus:ring-secondary"
                     />
@@ -192,7 +277,7 @@
                         class="w-full h-11 px-space-md rounded bg-surface-container-low text-[13px] text-on-surface focus:outline-none focus:ring-1 focus:ring-secondary"
                     >
                         @foreach ($categorias as $categoria)
-                            <option value="{{ $categoria->id }}">{{ $categoria->nombre }}</option>
+                            <option value="{{ $categoria->id }}" @selected(old('categoria_id') == $categoria->id)>{{ $categoria->nombre }}</option>
                         @endforeach
                     </select>
                 </div>
@@ -208,9 +293,25 @@
                     type="text"
                     required
                     maxlength="150"
+                    value="{{ old('composicion_tela') }}"
                     placeholder="Ej. 100% Seda Natural"
                     class="w-full h-11 px-space-md rounded bg-surface-container-low text-[13px] text-on-surface focus:outline-none focus:ring-1 focus:ring-secondary"
                 />
+            </div>
+
+            <div class="flex flex-col gap-1.5">
+                <label for="imagen" class="text-[11px] font-semibold uppercase tracking-[0.08em] text-on-surface-variant">
+                    Fotografía del producto (JPG, PNG o WebP; máximo 5 MB)
+                </label>
+                <input
+                    id="imagen"
+                    name="imagen"
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    required
+                    class="w-full min-h-11 px-3 py-2 rounded bg-surface-container-low text-sm text-on-surface file:mr-3 file:rounded file:border-0 file:bg-primary file:px-3 file:py-2 file:text-xs file:font-semibold file:text-on-primary"
+                />
+                <img id="new-image-preview" alt="Vista previa de la fotografía seleccionada" class="hidden mt-2 max-h-48 w-auto self-start rounded object-cover" />
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-space-md">
@@ -224,6 +325,7 @@
                         type="text"
                         required
                         maxlength="20"
+                        value="{{ old('talla') }}"
                         placeholder="Ej. M / 38"
                         class="w-full h-11 px-space-md rounded bg-surface-container-low text-[13px] text-on-surface focus:outline-none focus:ring-1 focus:ring-secondary"
                     />
@@ -238,6 +340,7 @@
                         name="color"
                         type="text"
                         maxlength="60"
+                        value="{{ old('color') }}"
                         placeholder="Ej. Marfil"
                         class="w-full h-11 px-space-md rounded bg-surface-container-low text-[13px] text-on-surface focus:outline-none focus:ring-1 focus:ring-secondary"
                     />
@@ -256,7 +359,7 @@
                         required
                         min="50000"
                         step="1000"
-                        value="180000"
+                        value="{{ old('tarifa_alquiler_dia', 180000) }}"
                         class="w-full h-11 px-space-md rounded bg-surface-container-low text-[13px] text-on-surface tabular-nums focus:outline-none focus:ring-1 focus:ring-secondary"
                     />
                 </div>
@@ -271,7 +374,7 @@
                         type="number"
                         min="0"
                         step="1000"
-                        value="50000"
+                        value="{{ old('deposito_garantia', 50000) }}"
                         class="w-full h-11 px-space-md rounded bg-surface-container-low text-[13px] text-on-surface tabular-nums focus:outline-none focus:ring-1 focus:ring-secondary"
                     />
                 </div>
@@ -287,10 +390,10 @@
                     rows="2"
                     placeholder="Detalles de corte, escote o confección..."
                     class="w-full px-space-md py-2.5 rounded bg-surface-container-low text-[13px] text-on-surface focus:outline-none focus:ring-1 focus:ring-secondary"
-                ></textarea>
+                >{{ old('descripcion') }}</textarea>
             </div>
 
-            <div class="flex items-center justify-end gap-space-md pt-space-sm">
+            <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 sm:gap-space-md pt-space-sm">
                 <button
                     type="button"
                     id="cancel-garment-modal"
@@ -320,20 +423,35 @@
 
         if (!openBtn || !modal) return;
 
-        function close() {
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-        }
-
         openBtn.addEventListener('click', () => {
             modal.classList.remove('hidden');
             modal.classList.add('flex');
+            document.body.classList.add('overflow-hidden');
         });
-        closeBtn.addEventListener('click', close);
-        cancelBtn.addEventListener('click', close);
+        function closeModal() {
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            document.body.classList.remove('overflow-hidden');
+        }
+        closeBtn.addEventListener('click', closeModal);
+        cancelBtn.addEventListener('click', closeModal);
         modal.addEventListener('click', (e) => {
-            if (e.target === modal) close();
+            if (e.target === modal) closeModal();
         });
+        const imageInput = document.getElementById('imagen');
+        const imagePreview = document.getElementById('new-image-preview');
+        let previewUrl = null;
+        imageInput.addEventListener('change', () => {
+            if (previewUrl) URL.revokeObjectURL(previewUrl);
+            previewUrl = imageInput.files[0] ? URL.createObjectURL(imageInput.files[0]) : null;
+            imagePreview.src = previewUrl || '';
+            imagePreview.classList.toggle('hidden', !previewUrl);
+        });
+        @if ($errors->has('nombre') || $errors->has('imagen') || $errors->has('categoria_id'))
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            document.body.classList.add('overflow-hidden');
+        @endif
     })();
 </script>
 @endpush

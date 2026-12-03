@@ -1,5 +1,5 @@
-<div class="hidden fixed inset-0 z-50 bg-primary/35 backdrop-blur-sm items-center justify-center p-space-md" id="rent-modal" role="dialog" aria-modal="true" aria-labelledby="modal-garment-name">
-    <div class="bg-surface-container-lowest rounded-lg shadow-xl max-w-lg w-full p-space-xl flex flex-col gap-space-lg">
+<div class="hidden fixed inset-0 z-50 bg-primary/35 backdrop-blur-sm items-start sm:items-center justify-center overflow-y-auto p-space-sm sm:p-space-md" id="rent-modal" role="dialog" aria-modal="true" aria-labelledby="modal-garment-name">
+    <div class="modal-panel bg-surface-container-lowest rounded-lg shadow-xl max-w-lg w-full p-4 sm:p-space-xl flex flex-col gap-space-lg">
         <div class="flex items-start justify-between gap-space-md">
             <div>
                 <span class="text-[11px] font-semibold uppercase tracking-[0.1em] text-secondary">
@@ -98,7 +98,7 @@
                         required
                         class="w-full h-11 px-space-md rounded bg-surface-container-low text-[13px] text-on-surface focus:outline-none focus:ring-1 focus:ring-secondary"
                     >
-                        @foreach (['10:00', '11:00', '11:30', '14:00', '15:30', '17:00', '18:00'] as $slot)
+                        @foreach (\App\Models\Cita::TURNOS as $slot)
                             <option value="{{ $slot }}" @selected(old('hora_cita', '11:00') === $slot)>
                                 {{ $slot }} hrs
                             </option>
@@ -135,7 +135,7 @@
                 >{{ old('notas_modista') }}</textarea>
             </div>
 
-            <div class="flex items-center justify-end gap-space-md pt-space-sm">
+            <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 sm:gap-space-md pt-space-sm">
                 <button
                     type="button"
                     id="cancel-modal"

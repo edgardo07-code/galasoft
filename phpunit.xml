@@ -19,6 +19,9 @@
     </source>
     <php>
         <env name="APP_ENV" value="testing"/>
+        <env name="DEMO_ADMIN_PASSWORD" value="test-admin-password"/>
+        <env name="DEMO_STAFF_PASSWORD" value="test-staff-password"/>
+        <env name="DEMO_CLIENT_PASSWORD" value="test-client-password"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
         <env name="BROADCAST_CONNECTION" value="null"/>

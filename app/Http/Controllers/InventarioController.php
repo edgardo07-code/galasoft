@@ -8,7 +8,9 @@ use App\Models\UnidadPrenda;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class InventarioController extends Controller
@@ -39,6 +41,7 @@ class InventarioController extends Controller
 
         return view('inventario.index', [
             'unidades' => $query->get(),
+            'prendas' => Prenda::with('categoria')->orderBy('nombre')->get(),
             'categorias' => Categoria::orderBy('id')->get(),
             'estadoActivo' => $estadoActivo ?: 'todos',
             'metricas' => [
@@ -61,31 +64,34 @@ class InventarioController extends Controller
             'tarifa_alquiler_dia' => ['required', 'numeric', 'min:50000'],
             'deposito_garantia' => ['nullable', 'numeric', 'min:0'],
             'descripcion' => ['nullable', 'string'],
+            'imagen' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
         ]);
 
-        DB::transaction(function () use ($validated): void {
-            $slug = Str::slug($validated['nombre']);
-            $categoria = Categoria::find($validated['categoria_id']);
+        $imagePath = $request->file('imagen')->store('prendas', 'public');
+        if ($imagePath === false) {
+            abort(500, 'No fue posible guardar la imagen del producto.');
+        }
 
-            $imagenPorDefecto = match ($categoria?->slug) {
-                'trajes-smokings' => 'images/savile.jpg',
-                'alta-costura' => 'images/etoile.jpg',
-                default => 'images/colonne.jpg',
-            };
+        DB::transaction(function () use ($validated, $imagePath): void {
+            $baseSlug = Str::slug($validated['nombre']) ?: 'prenda';
+            $slug = $baseSlug;
+            $suffix = 2;
 
-            $prenda = Prenda::firstOrCreate(
-                ['slug' => $slug],
-                [
-                    'categoria_id' => $validated['categoria_id'],
-                    'nombre' => $validated['nombre'],
-                    'descripcion' => $validated['descripcion'] ?: "Pieza de gala confeccionada en {$validated['composicion_tela']}.",
-                    'composicion_tela' => $validated['composicion_tela'],
-                    'tarifa_alquiler_dia' => $validated['tarifa_alquiler_dia'],
-                    'deposito_garantia' => $validated['deposito_garantia'] ?? 50000,
-                    'url_imagen' => $imagenPorDefecto,
-                    'activo' => true,
-                ]
-            );
+            while (Prenda::where('slug', $slug)->exists()) {
+                $slug = $baseSlug.'-'.$suffix++;
+            }
+
+            $prenda = Prenda::create([
+                'categoria_id' => $validated['categoria_id'],
+                'nombre' => $validated['nombre'],
+                'slug' => $slug,
+                'descripcion' => ($validated['descripcion'] ?? null) ?: "Pieza de gala confeccionada en {$validated['composicion_tela']}.",
+                'composicion_tela' => $validated['composicion_tela'],
+                'tarifa_alquiler_dia' => $validated['tarifa_alquiler_dia'],
+                'deposito_garantia' => $validated['deposito_garantia'] ?? 50000,
+                'url_imagen' => $imagePath,
+                'activo' => true,
+            ]);
 
             $consecutivo = (int) UnidadPrenda::max('id') + 101;
             do {
@@ -97,13 +103,59 @@ class InventarioController extends Controller
                 'prenda_id' => $prenda->id,
                 'sku' => $sku,
                 'talla' => $validated['talla'],
-                'color' => $validated['color'] ?: 'Estándar',
+                'color' => ($validated['color'] ?? null) ?: 'Estándar',
                 'estado' => 'disponible',
                 'token_codigo_qr' => 'QR-'.strtoupper(Str::random(10)),
             ]);
         });
 
         return back()->with('status', 'Prenda incorporada al inventario.');
+    }
+
+    public function edit(Prenda $prenda): View
+    {
+        return view('inventario.prendas.edit', [
+            'prenda' => $prenda,
+            'categorias' => Categoria::orderBy('nombre')->get(),
+        ]);
+    }
+
+    public function updatePrenda(Request $request, Prenda $prenda): RedirectResponse
+    {
+        $validated = $request->validate([
+            'nombre' => ['required', 'string', 'max:180'],
+            'categoria_id' => ['required', 'exists:categorias,id'],
+            'composicion_tela' => ['required', 'string', 'max:150'],
+            'tarifa_alquiler_dia' => ['required', 'numeric', 'min:50000'],
+            'deposito_garantia' => ['nullable', 'numeric', 'min:0'],
+            'descripcion' => ['nullable', 'string'],
+            'activo' => ['required', 'boolean'],
+            'imagen' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+        ]);
+
+        $validated['slug'] = Str::slug($validated['nombre']);
+        validator(
+            ['slug' => $validated['slug']],
+            ['slug' => ['required', 'string', Rule::unique('prendas', 'slug')->ignore($prenda->id)]]
+        )->validate();
+
+        $oldImage = $prenda->url_imagen;
+        if ($request->hasFile('imagen')) {
+            $imagePath = $request->file('imagen')->store('prendas', 'public');
+            if ($imagePath === false) {
+                abort(500, 'No fue posible guardar la imagen del producto.');
+            }
+            $validated['url_imagen'] = $imagePath;
+        }
+        unset($validated['imagen']);
+
+        $prenda->update($validated);
+
+        if (isset($validated['url_imagen']) && $oldImage && Storage::disk('public')->exists($oldImage)) {
+            Storage::disk('public')->delete($oldImage);
+        }
+
+        return redirect()->route('inventario.index')->with('status', 'Producto actualizado correctamente.');
     }
 
     public function update(Request $request, UnidadPrenda $inventario): RedirectResponse

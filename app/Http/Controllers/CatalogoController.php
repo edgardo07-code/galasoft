@@ -11,35 +11,18 @@ class CatalogoController extends Controller
 {
     public function index(Request $request): View
     {
-        $query = Prenda::with([
-            'categoria',
-            'unidades' => function ($q): void {
-                $q->orderBy('id');
-            },
-        ])
-            ->where('activo', true)
-            ->orderBy('id');
-
-        if ($search = trim((string) $request->query('q', ''))) {
-            $query->where(function ($sub) use ($search): void {
-                $sub->where('nombre', 'like', "%{$search}%")
-                    ->orWhere('composicion_tela', 'like', "%{$search}%")
-                    ->orWhere('descripcion', 'like', "%{$search}%");
-            });
-        }
-
-        $categoriaActiva = $request->query('categoria', 'todos');
-
-        if ($categoriaActiva && $categoriaActiva !== 'todos') {
-            $query->whereHas('categoria', function ($q) use ($categoriaActiva): void {
-                $q->where('slug', $categoriaActiva);
-            });
-        }
-
         return view('catalogo.index', [
-            'prendas' => $query->get(),
+            'prendas' => Prenda::with([
+                'categoria',
+                'unidades' => function ($q): void {
+                    $q->orderBy('id');
+                },
+            ])
+                ->where('activo', true)
+                ->orderBy('id')
+                ->get(),
             'categorias' => Categoria::orderBy('id')->get(),
-            'categoriaActiva' => $categoriaActiva ?: 'todos',
+            'categoriaActiva' => $request->query('categoria', 'todos') ?: 'todos',
         ]);
     }
 }

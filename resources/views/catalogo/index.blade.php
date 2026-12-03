@@ -86,6 +86,12 @@
                         'estado' => $u->estado,
                         'etiqueta' => $u->etiquetaEstado(),
                     ])->values();
+                    $unidadesCarritoPayload = $unidadesDisponibles->map(fn ($u) => [
+                        'id' => $u->id,
+                        'sku' => $u->sku,
+                        'talla' => $u->talla,
+                        'color' => $u->color ?? 'Estándar',
+                    ])->values();
                 @endphp
                 <article
                     class="garment-card group flex flex-col bg-surface-container-lowest rounded-lg overflow-hidden shadow-sm hover:shadow-md transition-all duration-300"
@@ -119,21 +125,33 @@
                             </p>
                         </div>
 
-                        <div class="flex items-center justify-between pt-space-sm gap-2">
-                            <span class="text-[16px] font-semibold text-on-surface tabular-nums whitespace-nowrap">
-                                {{ $formattedRate }}
-                                <span class="text-[13px] font-normal text-on-surface-variant">/ día</span>
-                            </span>
+                        <div class="flex flex-col gap-space-sm pt-space-sm">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-[16px] font-semibold text-on-surface tabular-nums whitespace-nowrap">
+                                    {{ $formattedRate }}
+                                    <span class="text-[13px] font-normal text-on-surface-variant">/ día</span>
+                                </span>
 
+                                <button
+                                    type="button"
+                                    class="rent-btn px-space-md py-space-sm rounded text-[12px] font-semibold tracking-[0.06em] text-on-surface bg-surface-container-low hover:bg-primary hover:text-on-primary transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                                    data-garment="{{ $prenda->nombre }}"
+                                    data-fabric="{{ $prenda->composicion_tela }}"
+                                    data-rate="{{ $formattedRate }} / día"
+                                    data-units='@json($unidadesPayload)'
+                                >
+                                    Agendar prueba
+                                </button>
+                            </div>
                             <button
                                 type="button"
-                                class="rent-btn px-space-md py-space-sm rounded text-[12px] font-semibold tracking-[0.06em] text-on-surface bg-surface-container-low hover:bg-primary hover:text-on-primary transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                                class="cart-add-btn w-full px-space-md py-space-sm rounded text-[12px] font-semibold tracking-[0.06em] text-on-primary bg-primary hover:bg-primary-container transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                                 data-garment="{{ $prenda->nombre }}"
-                                data-fabric="{{ $prenda->composicion_tela }}"
                                 data-rate="{{ $formattedRate }} / día"
-                                data-units='@json($unidadesPayload)'
+                                data-units='@json($unidadesCarritoPayload)'
+                                @disabled($unidadesDisponibles->isEmpty())
                             >
-                                Alquilar →
+                                {{ $unidadesDisponibles->isEmpty() ? 'Sin unidades disponibles' : 'Agregar al carrito' }}
                             </button>
                         </div>
                     </div>
@@ -150,6 +168,7 @@
     </section>
 
     @include('partials.rent-modal')
+    @include('partials.cart-add-modal')
 </div>
 @endsection
 
@@ -169,6 +188,12 @@
         const modalRate = document.getElementById('modal-garment-rate');
         const closeModalBtn = document.getElementById('close-modal');
         const cancelModalBtn = document.getElementById('cancel-modal');
+        const cartModal = document.getElementById('cart-add-modal');
+        const cartUnitSelect = document.getElementById('cart-unidad-prenda-id');
+        const cartGarmentName = document.getElementById('cart-garment-name');
+        const cartGarmentRate = document.getElementById('cart-garment-rate');
+        const cartStartDate = document.getElementById('cart-fecha-inicio');
+        const cartEndDate = document.getElementById('cart-fecha-fin');
 
         let activeCategory = @json($categoriaActiva ?? 'todos');
 
@@ -200,6 +225,9 @@
         tabs.forEach((tab) => {
             tab.addEventListener('click', () => {
                 activeCategory = tab.getAttribute('data-category');
+                if (activeCategory === 'todos') {
+                    searchInput.value = '';
+                }
                 tabs.forEach((t) => {
                     const label = t.querySelector('span:first-child');
                     const underline = t.querySelector('.tab-underline');
@@ -214,6 +242,7 @@
         });
 
         searchInput.addEventListener('input', filterCatalog);
+        filterCatalog();
 
         document.querySelectorAll('.rent-btn').forEach((btn) => {
             btn.addEventListener('click', () => {
@@ -245,16 +274,61 @@
 
                 modal.classList.remove('hidden');
                 modal.classList.add('flex');
+                document.body.classList.add('overflow-hidden');
+            });
+        });
+
+        document.querySelectorAll('.cart-add-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const units = JSON.parse(btn.getAttribute('data-units') || '[]');
+                cartGarmentName.textContent = btn.getAttribute('data-garment');
+                cartGarmentRate.textContent = btn.getAttribute('data-rate');
+                cartUnitSelect.innerHTML = '';
+
+                units.forEach((unit) => {
+                    const option = document.createElement('option');
+                    option.value = unit.id;
+                    option.textContent = `${unit.sku} · Talla ${unit.talla} · ${unit.color}`;
+                    cartUnitSelect.appendChild(option);
+                });
+
+                cartStartDate.value = '';
+                cartEndDate.value = '';
+                cartModal.classList.remove('hidden');
+                cartModal.classList.add('flex');
+                document.body.classList.add('overflow-hidden');
             });
         });
 
         function closeModal() {
             modal.classList.add('hidden');
             modal.classList.remove('flex');
+            document.body.classList.remove('overflow-hidden');
+        }
+
+        function closeCartModal() {
+            cartModal.classList.add('hidden');
+            cartModal.classList.remove('flex');
+            document.body.classList.remove('overflow-hidden');
         }
 
         closeModalBtn.addEventListener('click', closeModal);
         cancelModalBtn.addEventListener('click', closeModal);
+        document.getElementById('close-cart-modal').addEventListener('click', closeCartModal);
+        document.getElementById('cancel-cart-modal').addEventListener('click', closeCartModal);
+        cartModal.addEventListener('click', (e) => {
+            if (e.target === cartModal) closeCartModal();
+        });
+        cartStartDate.addEventListener('change', () => {
+            if (cartStartDate.value) {
+                const minimumEndDate = new Date(`${cartStartDate.value}T00:00:00`);
+                minimumEndDate.setDate(minimumEndDate.getDate() + 1);
+                cartEndDate.min = minimumEndDate.toISOString().slice(0, 10);
+                if (!cartEndDate.value || cartEndDate.value < cartEndDate.min) {
+                    cartEndDate.value = cartEndDate.min;
+                }
+            }
+        });
         modal.addEventListener('click', (e) => {
             if (e.target === modal) closeModal();
         });

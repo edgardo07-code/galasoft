@@ -2,9 +2,10 @@
     <div class="h-20 max-w-[1440px] mx-auto px-margin-mobile md:px-margin flex items-center justify-between gap-8">
         <a
             href="{{ route('catalogo.index') }}"
-            class="font-serif text-[24px] leading-8 font-medium tracking-tight text-on-surface whitespace-nowrap shrink-0"
+            class="inline-flex items-center gap-2 font-serif text-[23px] leading-8 font-medium tracking-tight text-on-surface whitespace-nowrap shrink-0"
         >
-            GalaSoft
+            <img src="{{ asset('images/logotipo.svg') }}" alt="" aria-hidden="true" class="h-10 w-9 object-contain" />
+            <span>GalaSoft</span>
         </a>
 
         <div class="flex items-center gap-space-md md:gap-space-xl">
@@ -16,42 +17,112 @@
                 >
                     Catálogo
                 </a>
-                <a
-                    href="{{ route('citas.index') }}"
-                    @if(request()->routeIs('citas.*')) aria-current="page" @endif
-                    class="text-[12px] font-semibold uppercase tracking-[0.08em] pb-1 transition-colors whitespace-nowrap shrink-0 {{ request()->routeIs('citas.*') ? 'text-on-surface border-b border-secondary' : 'text-on-surface-variant hover:text-on-surface' }}"
-                >
-                    Citas
-                </a>
-                <a
-                    href="{{ route('inventario.index') }}"
-                    @if(request()->routeIs('inventario.*')) aria-current="page" @endif
-                    class="text-[12px] font-semibold uppercase tracking-[0.08em] pb-1 transition-colors whitespace-nowrap shrink-0 {{ request()->routeIs('inventario.*') ? 'text-on-surface border-b border-secondary' : 'text-on-surface-variant hover:text-on-surface' }}"
-                >
-                    Inventario
-                </a>
-                <a
-                    href="{{ route('ajustes.index') }}"
-                    @if(request()->routeIs('ajustes.*')) aria-current="page" @endif
-                    class="text-[12px] font-semibold uppercase tracking-[0.08em] pb-1 transition-colors whitespace-nowrap shrink-0 {{ request()->routeIs('ajustes.*') ? 'text-on-surface border-b border-secondary' : 'text-on-surface-variant hover:text-on-surface' }}"
-                >
-                    Ajustes
-                </a>
+                @auth
+                    @can('ver-citas')
+                        <a
+                            href="{{ route('citas.index') }}"
+                            @if(request()->routeIs('citas.*')) aria-current="page" @endif
+                            class="text-[12px] font-semibold uppercase tracking-[0.08em] pb-1 transition-colors whitespace-nowrap shrink-0 {{ request()->routeIs('citas.*') ? 'text-on-surface border-b border-secondary' : 'text-on-surface-variant hover:text-on-surface' }}"
+                        >
+                            Citas
+                        </a>
+                    @endcan
+                    @can('ver-inventario')
+                        <a
+                            href="{{ route('inventario.index') }}"
+                            @if(request()->routeIs('inventario.*')) aria-current="page" @endif
+                            class="text-[12px] font-semibold uppercase tracking-[0.08em] pb-1 transition-colors whitespace-nowrap shrink-0 {{ request()->routeIs('inventario.*') ? 'text-on-surface border-b border-secondary' : 'text-on-surface-variant hover:text-on-surface' }}"
+                        >
+                            Inventario
+                        </a>
+                    @endcan
+                    @can('gestionar-ajustes')
+                        <a
+                            href="{{ route('ajustes.index') }}"
+                            @if(request()->routeIs('ajustes.*')) aria-current="page" @endif
+                            class="text-[12px] font-semibold uppercase tracking-[0.08em] pb-1 transition-colors whitespace-nowrap shrink-0 {{ request()->routeIs('ajustes.*') ? 'text-on-surface border-b border-secondary' : 'text-on-surface-variant hover:text-on-surface' }}"
+                        >
+                            Ajustes
+                        </a>
+                    @endcan
+                    @can('ver-pedidos')
+                        <a
+                            href="{{ route('pedidos.index') }}"
+                            @if(request()->routeIs('pedidos.index', 'pedidos.show')) aria-current="page" @endif
+                            class="text-[12px] font-semibold uppercase tracking-[0.08em] pb-1 transition-colors whitespace-nowrap shrink-0 {{ request()->routeIs('pedidos.index', 'pedidos.show') ? 'text-on-surface border-b border-secondary' : 'text-on-surface-variant hover:text-on-surface' }}"
+                        >
+                            Pedidos
+                        </a>
+                    @endcan
+                    @can('ver-mis-pedidos')
+                        <a
+                            href="{{ route('pedidos.mine') }}"
+                            @if(request()->routeIs('pedidos.mine')) aria-current="page" @endif
+                            class="text-[12px] font-semibold uppercase tracking-[0.08em] pb-1 transition-colors whitespace-nowrap shrink-0 {{ request()->routeIs('pedidos.mine') ? 'text-on-surface border-b border-secondary' : 'text-on-surface-variant hover:text-on-surface' }}"
+                        >
+                            Mis pedidos
+                        </a>
+                    @endcan
+                @endauth
             </nav>
 
-            <a
-                href="{{ route('ajustes.index') }}"
-                aria-label="Perfil de atelier"
-                class="w-9 h-9 rounded-full bg-primary text-on-primary flex items-center justify-center hover:bg-primary-container transition-colors shrink-0"
-            >
-                <span class="material-symbols-outlined text-[18px]">person</span>
-            </a>
+            @guest
+                <a
+                    href="{{ route('carrito.index') }}"
+                    aria-label="Carrito de alquiler: {{ $cartCount }} prendas"
+                    class="relative w-9 h-9 rounded-full bg-surface-container-low text-on-surface flex items-center justify-center hover:bg-surface-container transition-colors shrink-0"
+                >
+                    <span class="material-symbols-outlined text-[18px]">shopping_bag</span>
+                    @if ($cartCount > 0)
+                        <span class="absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full bg-primary text-on-primary text-[10px] font-semibold flex items-center justify-center">
+                            {{ $cartCount }}
+                        </span>
+                    @endif
+                </a>
+            @else
+                @can('ver-mis-pedidos')
+                    <a
+                        href="{{ route('carrito.index') }}"
+                        aria-label="Carrito de alquiler: {{ $cartCount }} prendas"
+                        class="relative w-9 h-9 rounded-full bg-surface-container-low text-on-surface flex items-center justify-center hover:bg-surface-container transition-colors shrink-0"
+                    >
+                        <span class="material-symbols-outlined text-[18px]">shopping_bag</span>
+                        @if ($cartCount > 0)
+                            <span class="absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full bg-primary text-on-primary text-[10px] font-semibold flex items-center justify-center">
+                                {{ $cartCount }}
+                            </span>
+                        @endif
+                    </a>
+                @endcan
+            @endguest
+
+            @auth
+                <form action="{{ route('logout') }}" method="POST">
+                    @csrf
+                    <button
+                        type="submit"
+                        aria-label="Cerrar sesión"
+                        class="w-9 h-9 rounded-full bg-primary text-on-primary flex items-center justify-center hover:bg-primary-container transition-colors shrink-0 cursor-pointer"
+                    >
+                        <span class="material-symbols-outlined text-[18px]">logout</span>
+                    </button>
+                </form>
+            @else
+                <a
+                    href="{{ route('login') }}"
+                    aria-label="Iniciar sesión"
+                    class="w-9 h-9 rounded-full bg-primary text-on-primary flex items-center justify-center hover:bg-primary-container transition-colors shrink-0"
+                >
+                    <span class="material-symbols-outlined text-[18px]">person</span>
+                </a>
+            @endauth
 
             <button
                 type="button"
                 id="mobile-menu-toggle"
                 aria-label="Abrir menú"
                 aria-expanded="false"
+                aria-controls="mobile-nav"
                 class="md:hidden w-9 h-9 rounded-full bg-surface-container-low text-on-surface flex items-center justify-center hover:bg-surface-container transition-colors cursor-pointer"
             >
                 <span class="material-symbols-outlined text-[20px]">menu</span>
@@ -70,24 +141,48 @@
         >
             Catálogo
         </a>
-        <a
-            href="{{ route('citas.index') }}"
-            class="py-2 text-[12px] font-semibold uppercase tracking-[0.08em] {{ request()->routeIs('citas.*') ? 'text-on-surface' : 'text-on-surface-variant' }}"
-        >
-            Citas
-        </a>
-        <a
-            href="{{ route('inventario.index') }}"
-            class="py-2 text-[12px] font-semibold uppercase tracking-[0.08em] {{ request()->routeIs('inventario.*') ? 'text-on-surface' : 'text-on-surface-variant' }}"
-        >
-            Inventario
-        </a>
-        <a
-            href="{{ route('ajustes.index') }}"
-            class="py-2 text-[12px] font-semibold uppercase tracking-[0.08em] {{ request()->routeIs('ajustes.*') ? 'text-on-surface' : 'text-on-surface-variant' }}"
-        >
-            Ajustes
-        </a>
+        @auth
+            @can('ver-citas')
+                <a
+                    href="{{ route('citas.index') }}"
+                    class="py-2 text-[12px] font-semibold uppercase tracking-[0.08em] {{ request()->routeIs('citas.*') ? 'text-on-surface' : 'text-on-surface-variant' }}"
+                >
+                    Citas
+                </a>
+            @endcan
+            @can('ver-inventario')
+                <a
+                    href="{{ route('inventario.index') }}"
+                    class="py-2 text-[12px] font-semibold uppercase tracking-[0.08em] {{ request()->routeIs('inventario.*') ? 'text-on-surface' : 'text-on-surface-variant' }}"
+                >
+                    Inventario
+                </a>
+            @endcan
+            @can('gestionar-ajustes')
+                <a
+                    href="{{ route('ajustes.index') }}"
+                    class="py-2 text-[12px] font-semibold uppercase tracking-[0.08em] {{ request()->routeIs('ajustes.*') ? 'text-on-surface' : 'text-on-surface-variant' }}"
+                >
+                    Ajustes
+                </a>
+            @endcan
+            @can('ver-pedidos')
+                <a
+                    href="{{ route('pedidos.index') }}"
+                    class="py-2 text-[12px] font-semibold uppercase tracking-[0.08em] {{ request()->routeIs('pedidos.index', 'pedidos.show') ? 'text-on-surface' : 'text-on-surface-variant' }}"
+                >
+                    Pedidos
+                </a>
+            @endcan
+            @can('ver-mis-pedidos')
+                <a
+                    href="{{ route('pedidos.mine') }}"
+                    class="py-2 text-[12px] font-semibold uppercase tracking-[0.08em] {{ request()->routeIs('pedidos.mine') ? 'text-on-surface' : 'text-on-surface-variant' }}"
+                >
+                    Mis pedidos
+                </a>
+            @endcan
+        @endauth
     </nav>
 </header>
 
@@ -102,6 +197,19 @@
             const isHidden = mobileNav.classList.toggle('hidden');
             mobileNav.classList.toggle('flex', !isHidden);
             toggle.setAttribute('aria-expanded', String(!isHidden));
+            toggle.setAttribute('aria-label', isHidden ? 'Abrir menú' : 'Cerrar menú');
+            toggle.querySelector('.material-symbols-outlined').textContent = isHidden ? 'menu' : 'close';
+        });
+
+        document.addEventListener('keydown', (event) => {
+            if (event.key !== 'Escape' || mobileNav.classList.contains('hidden')) return;
+
+            mobileNav.classList.add('hidden');
+            mobileNav.classList.remove('flex');
+            toggle.setAttribute('aria-expanded', 'false');
+            toggle.setAttribute('aria-label', 'Abrir menú');
+            toggle.querySelector('.material-symbols-outlined').textContent = 'menu';
+            toggle.focus();
         });
     })();
 </script>

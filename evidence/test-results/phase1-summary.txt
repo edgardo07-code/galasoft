@@ -1,0 +1,7 @@
+Command: php artisan test
+Resultado: passed
+Pruebas: 14
+Aprobadas: 14
+Aserciones: 81
+Duraci?n (ms): 4335
+Fallidas: 0
