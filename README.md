@@ -59,7 +59,7 @@ The Laravel framework is open-sourced software licensed under the [MIT license](
 
 ## GalaSoft PMV
 
-El catálogo público está disponible en `/` y `/catalogo`. El personal del atelier inicia sesión en `/login`; los clientes, en `/cliente/login`. Las cuentas de cliente deben existir previamente en `users`; no se ofrece registro público. Las citas y el inventario están limitados a administradores y personal del atelier; los ajustes son exclusivos del administrador.
+El catálogo público está disponible en `/` y `/catalogo`. Administradores, empleados y clientes utilizan el mismo formulario de inicio de sesión en `/login`; después de autenticar, el sistema redirige según el rol de la cuenta. Las cuentas de cliente deben existir previamente en `users`; no se ofrece registro público. Las citas y el inventario están limitados a administradores y personal del atelier; los ajustes son exclusivos del administrador.
 
 Las fotografías de productos se cargan en formato JPG, PNG o WebP (hasta 5 MB) y se guardan en el disco público de Laravel. Después de configurar la aplicación, crea el enlace de almacenamiento público para servirlas:
 

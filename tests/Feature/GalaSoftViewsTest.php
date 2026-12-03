@@ -235,7 +235,7 @@ test('las rutas privadas redirigen a invitados y bloquean roles no autorizados',
     $this->get(route('citas.index'))->assertRedirect(route('login'));
     $this->get(route('inventario.index'))->assertRedirect(route('login'));
     $this->get(route('ajustes.index'))->assertRedirect(route('login'));
-    $this->get(route('cliente.login'))->assertOk();
+    $this->get(route('login'))->assertOk();
 
     $this->actingAs(User::where('rol', 'cliente')->firstOrFail())
         ->get(route('inventario.index'))
@@ -261,6 +261,12 @@ test('el menú solo muestra las opciones permitidas por rol', function (): void 
         ->assertDontSee('href="'.route('ajustes.index').'"', false);
 });
 
+test('el menú de invitados presenta una sola entrada de inicio de sesión', function (): void {
+    $response = $this->get(route('catalogo.index'));
+
+    expect(substr_count($response->getContent(), 'href="'.route('login').'"'))->toBe(1);
+});
+
 test('el usuario puede iniciar y cerrar sesión', function (): void {
     $this->get(route('login'))->assertOk();
 
@@ -276,18 +282,20 @@ test('el usuario puede iniciar y cerrar sesión', function (): void {
     $this->assertGuest();
 });
 
-test('el personal y las cuentas de clientes tienen accesos separados por rol', function (): void {
-    $this->get(route('cliente.login'))
+test('todas las cuentas utilizan el mismo inicio de sesión y se redirigen por rol', function (): void {
+    $this->get(route('login'))
         ->assertOk()
-        ->assertSee('Acceso de clientes')
-        ->assertSee('Acceso del atelier');
+        ->assertSee('Accede con tu cuenta de administrador, empleado o cliente.')
+        ->assertDontSee('/cliente/login');
+    $this->get('/cliente/login')->assertNotFound();
 
-    $this->post(route('cliente.login.store'), [
+    $this->post(route('login.store'), [
         'email' => 'camila.restrepo@correo.com',
         'password' => 'test-client-password',
     ])->assertRedirect(route('catalogo.index'));
 
     $this->assertAuthenticatedAs(User::where('rol', 'cliente')->firstOrFail());
+    $this->get(route('citas.index'))->assertForbidden();
     $this->post(route('logout'));
 
     $this->post(route('login.store'), [
@@ -298,21 +306,12 @@ test('el personal y las cuentas de clientes tienen accesos separados por rol', f
     $this->assertAuthenticatedAs(User::where('rol', 'modista_sastre')->firstOrFail());
     $this->post(route('logout'));
 
-    $this->from(route('login'))
-        ->post(route('login.store'), [
-            'email' => 'camila.restrepo@correo.com',
-            'password' => 'test-client-password',
-        ])
-        ->assertSessionHasErrors('email');
-    $this->assertGuest();
+    $this->post(route('login.store'), [
+        'email' => 'admin@galasoft.co',
+        'password' => 'test-admin-password',
+    ])->assertRedirect(route('citas.index'));
 
-    $this->from(route('cliente.login'))
-        ->post(route('cliente.login.store'), [
-            'email' => 'admin@galasoft.co',
-            'password' => 'test-admin-password',
-        ])
-        ->assertSessionHasErrors('email');
-    $this->assertGuest();
+    $this->assertAuthenticatedAs(User::where('rol', 'administrador')->firstOrFail());
 });
 
 test('el inicio de sesión limita intentos fallidos', function (): void {

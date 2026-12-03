@@ -12,25 +12,10 @@ class AuthenticatedSessionController extends Controller
 {
     public function create(): View
     {
-        return view('auth.login', ['accountType' => 'atelier']);
-    }
-
-    public function createClient(): View
-    {
-        return view('auth.login', ['accountType' => 'cliente']);
+        return view('auth.login');
     }
 
     public function store(Request $request): RedirectResponse
-    {
-        return $this->authenticate($request, 'atelier');
-    }
-
-    public function storeClient(Request $request): RedirectResponse
-    {
-        return $this->authenticate($request, 'cliente');
-    }
-
-    private function authenticate(Request $request, string $accountType): RedirectResponse
     {
         $credentials = $request->validate([
             'email' => ['required', 'email'],
@@ -43,21 +28,9 @@ class AuthenticatedSessionController extends Controller
             ]);
         }
 
-        $allowedRoles = $accountType === 'cliente'
-            ? ['cliente']
-            : ['administrador', 'modista_sastre'];
-
-        if (! in_array(Auth::user()->rol, $allowedRoles, true)) {
-            Auth::logout();
-
-            throw ValidationException::withMessages([
-                'email' => 'Las credenciales no corresponden a este tipo de acceso.',
-            ]);
-        }
-
         $request->session()->regenerate();
 
-        $destination = $accountType === 'cliente'
+        $destination = Auth::user()->rol === 'cliente'
             ? route('catalogo.index')
             : route('citas.index');
 

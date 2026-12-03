@@ -15,12 +15,6 @@ Route::middleware('guest')->group(function (): void {
     Route::post('/login', [AuthenticatedSessionController::class, 'store'])
         ->middleware('throttle:login')
         ->name('login.store');
-
-    Route::get('/cliente/login', [AuthenticatedSessionController::class, 'createClient'])
-        ->name('cliente.login');
-    Route::post('/cliente/login', [AuthenticatedSessionController::class, 'storeClient'])
-        ->middleware('throttle:login')
-        ->name('cliente.login.store');
 });
 
 Route::post('/citas', [CitaController::class, 'store'])
