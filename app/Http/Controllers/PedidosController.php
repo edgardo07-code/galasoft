@@ -13,13 +13,29 @@ use Illuminate\View\View;
 
 class PedidosController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
+        $filters = $request->validate([
+            'q' => ['nullable', 'string', 'max:100'],
+            'estado' => ['nullable', Rule::in(array_keys(Pedido::ESTADOS))],
+            'estado_envio' => ['nullable', Rule::in(array_keys(Pedido::ESTADOS_ENVIO))],
+        ]);
+
+        $query = Pedido::with('usuario')
+            ->withCount('reservas')
+            ->when($filters['q'] ?? null, function ($query, string $term): void {
+                $query->where(function ($query) use ($term): void {
+                    $query->where('codigo_pedido', 'like', '%'.$term.'%')
+                        ->orWhere('nombre_cliente', 'like', '%'.$term.'%')
+                        ->orWhere('correo_cliente', 'like', '%'.$term.'%');
+                });
+            })
+            ->when($filters['estado'] ?? null, fn ($query, string $state) => $query->where('estado', $state))
+            ->when($filters['estado_envio'] ?? null, fn ($query, string $state) => $query->where('estado_envio', $state));
+
         return view('pedidos.index', [
-            'pedidos' => Pedido::with('usuario')
-                ->withCount('reservas')
-                ->latest()
-                ->paginate(15),
+            'pedidos' => $query->latest()->paginate(15)->withQueryString(),
+            'filters' => $filters,
         ]);
     }
 

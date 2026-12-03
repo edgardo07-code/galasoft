@@ -2,9 +2,10 @@
     <div class="h-20 max-w-[1440px] mx-auto px-margin-mobile md:px-margin flex items-center justify-between gap-8">
         <a
             href="{{ route('catalogo.index') }}"
-            class="font-serif text-[24px] leading-8 font-medium tracking-tight text-on-surface whitespace-nowrap shrink-0"
+            class="inline-flex items-center gap-2 font-serif text-[23px] leading-8 font-medium tracking-tight text-on-surface whitespace-nowrap shrink-0"
         >
-            GalaSoft
+            <img src="{{ asset('images/logotipo.svg') }}" alt="" aria-hidden="true" class="h-10 w-9 object-contain" />
+            <span>GalaSoft</span>
         </a>
 
         <div class="flex items-center gap-space-md md:gap-space-xl">
@@ -121,6 +122,7 @@
                 id="mobile-menu-toggle"
                 aria-label="Abrir menú"
                 aria-expanded="false"
+                aria-controls="mobile-nav"
                 class="md:hidden w-9 h-9 rounded-full bg-surface-container-low text-on-surface flex items-center justify-center hover:bg-surface-container transition-colors cursor-pointer"
             >
                 <span class="material-symbols-outlined text-[20px]">menu</span>
@@ -195,6 +197,19 @@
             const isHidden = mobileNav.classList.toggle('hidden');
             mobileNav.classList.toggle('flex', !isHidden);
             toggle.setAttribute('aria-expanded', String(!isHidden));
+            toggle.setAttribute('aria-label', isHidden ? 'Abrir menú' : 'Cerrar menú');
+            toggle.querySelector('.material-symbols-outlined').textContent = isHidden ? 'menu' : 'close';
+        });
+
+        document.addEventListener('keydown', (event) => {
+            if (event.key !== 'Escape' || mobileNav.classList.contains('hidden')) return;
+
+            mobileNav.classList.add('hidden');
+            mobileNav.classList.remove('flex');
+            toggle.setAttribute('aria-expanded', 'false');
+            toggle.setAttribute('aria-label', 'Abrir menú');
+            toggle.querySelector('.material-symbols-outlined').textContent = 'menu';
+            toggle.focus();
         });
     })();
 </script>

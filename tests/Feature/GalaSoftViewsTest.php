@@ -15,6 +15,8 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
+use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
 
 uses(RefreshDatabase::class);
 
@@ -32,6 +34,8 @@ beforeEach(function (): void {
 test('el catálogo público carga prendas y categorías', function (): void {
     $this->get(route('catalogo.index'))
         ->assertOk()
+        ->assertSee('images/logotipo.svg')
+        ->assertSee('aria-controls="mobile-nav"', false)
         ->assertSee('Archivo de Gala & Etiqueta')
         ->assertSee('Vestido Colonne')
         ->assertSee('Smoking Savile')
@@ -297,6 +301,37 @@ test('Spatie asigna permisos de atelier según el rol', function (): void {
         ->and($cliente->can('ver-mis-pedidos'))->toBeTrue();
 });
 
+test('la migración habilita pedidos para roles existentes sin reemplazar sus permisos', function (): void {
+    $administrador = Role::findByName('administrador', 'web');
+    $personal = Role::findByName('modista_sastre', 'web');
+    $cliente = Role::findByName('cliente', 'web');
+    $rolSecundario = Role::findOrCreate('rol-secundario-prueba', 'web');
+    $permisoPropio = Permission::findOrCreate('permiso-propio-prueba', 'web');
+    $permisoPedidos = Permission::findOrCreate('ver-pedidos', 'web');
+
+    $administrador->givePermissionTo($permisoPropio);
+    $administrador->revokePermissionTo(['ver-pedidos', 'gestionar-pedidos']);
+    $personal->revokePermissionTo(['ver-pedidos', 'gestionar-pedidos']);
+    $cliente->revokePermissionTo('ver-mis-pedidos');
+    $rolSecundario->givePermissionTo($permisoPedidos);
+
+    $migration = require database_path('migrations/2026_12_03_130100_grant_order_permissions_to_existing_roles.php');
+    $migration->up();
+
+    expect($administrador->fresh()->hasPermissionTo('ver-pedidos'))->toBeTrue()
+        ->and($administrador->fresh()->hasPermissionTo('gestionar-pedidos'))->toBeTrue()
+        ->and($administrador->fresh()->hasPermissionTo('permiso-propio-prueba'))->toBeTrue()
+        ->and($personal->fresh()->hasPermissionTo('ver-pedidos'))->toBeTrue()
+        ->and($personal->fresh()->hasPermissionTo('gestionar-pedidos'))->toBeTrue()
+        ->and($cliente->fresh()->hasPermissionTo('ver-mis-pedidos'))->toBeTrue();
+
+    $migration->down();
+
+    expect(Permission::findByName('ver-pedidos', 'web')->exists)->toBeTrue()
+        ->and($rolSecundario->fresh()->hasPermissionTo('ver-pedidos'))->toBeTrue()
+        ->and($administrador->fresh()->hasPermissionTo('ver-pedidos'))->toBeFalse();
+});
+
 test('una persona invitada puede crear y consultar un pedido desde su carrito', function (): void {
     $unit = UnidadPrenda::with('prenda')
         ->where('estado', 'disponible')
@@ -342,6 +377,47 @@ test('una persona invitada puede crear y consultar un pedido desde su carrito', 
         ->assertOk()
         ->assertSee($pedido->codigo_pedido)
         ->assertSee($unit->prenda->nombre);
+});
+
+test('clientes consultan solo sus pedidos y el personal puede filtrar pedidos', function (): void {
+    $cliente = User::role('cliente')->firstOrFail();
+    $otroCliente = User::role('cliente')->whereKeyNot($cliente->id)->firstOrFail();
+    $crearPedido = function (User $usuario, string $codigo): Pedido {
+        return Pedido::create([
+            'codigo_pedido' => $codigo,
+            'token_seguimiento' => str_repeat('T', 60).substr((string) $usuario->id, -4),
+            'usuario_id' => $usuario->id,
+            'nombre_cliente' => $usuario->name,
+            'correo_cliente' => $usuario->email,
+            'telefono_cliente' => '+57 300 000 1111',
+            'subtotal_alquiler' => 100000,
+            'total' => 100000,
+            'monto_abono' => 30000,
+            'saldo_pendiente' => 70000,
+        ]);
+    };
+
+    $pedidoCliente = $crearPedido($cliente, 'PED-CLIENTE-001');
+    $pedidoAjeno = $crearPedido($otroCliente, 'PED-AJENO-001');
+
+    $this->actingAs($cliente)
+        ->get(route('pedidos.mine'))
+        ->assertOk()
+        ->assertSee($pedidoCliente->codigo_pedido)
+        ->assertDontSee($pedidoAjeno->codigo_pedido)
+        ->assertSee(route('pedidos.seguimiento', $pedidoCliente->token_seguimiento), false);
+
+    $this->actingAs(User::role('modista_sastre')->firstOrFail())
+        ->get(route('pedidos.index', ['q' => 'PED-CLIENTE-001', 'estado' => 'pendiente_abono']))
+        ->assertOk()
+        ->assertSee($pedidoCliente->codigo_pedido)
+        ->assertDontSee($pedidoAjeno->codigo_pedido)
+        ->assertSee('Filtrar');
+
+    $this->actingAs(User::role('administrador')->firstOrFail())
+        ->get(route('pedidos.index'))
+        ->assertOk()
+        ->assertSee($pedidoCliente->codigo_pedido);
 });
 
 test('iniciar sesión asocia el carrito de invitado con la cuenta cliente', function (): void {
@@ -423,6 +499,11 @@ test('administradores y empleados pueden actualizar pedidos y el tracking manual
         'estado' => 'en_transito',
         'descripcion' => 'El paquete fue recibido por la transportadora.',
     ]);
+
+    $this->actingAs(User::role('administrador')->firstOrFail())
+        ->get(route('pedidos.show', $pedido))
+        ->assertOk()
+        ->assertSee($pedido->codigo_pedido);
 
     $this->actingAs($client)->get(route('pedidos.index'))->assertForbidden();
 });
