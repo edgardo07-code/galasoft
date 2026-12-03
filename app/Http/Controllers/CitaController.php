@@ -5,9 +5,14 @@ namespace App\Http\Controllers;
 use App\Models\Cita;
 use App\Models\Reserva;
 use App\Models\UnidadPrenda;
+use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class CitaController extends Controller
@@ -39,17 +44,41 @@ class CitaController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $data = $request->validate([
-            'unidad_prenda_id' => ['nullable', 'exists:unidades_prenda,id'],
+            'unidad_prenda_id' => [
+                'nullable',
+                Rule::exists('unidades_prenda', 'id')->where('estado', 'disponible'),
+            ],
             'nombre_contacto' => ['required', 'string', 'max:150'],
             'telefono_contacto' => ['required', 'string', 'max:25'],
             'fecha_cita' => ['required', 'date', 'after_or_equal:today'],
-            'hora_cita' => ['required', 'date_format:H:i'],
+            'hora_cita' => ['required', 'date_format:H:i', Rule::in(Cita::TURNOS)],
             'tipo_servicio' => ['nullable', 'string', 'max:80'],
             'notas_modista' => ['nullable', 'string'],
         ]);
 
-        $cita = Cita::create([
-            'usuario_id' => Auth::id(), // Null automáticamente si es invitado sin sesión
+        $fechaHora = Carbon::createFromFormat(
+            'Y-m-d H:i',
+            $data['fecha_cita'].' '.$data['hora_cita'],
+            config('app.timezone')
+        );
+
+        if ($fechaHora->lessThanOrEqualTo(now())) {
+            throw ValidationException::withMessages([
+                'hora_cita' => __('validation.custom.hora_cita.pasada'),
+            ]);
+        }
+
+        $slotActivo = $data['fecha_cita'].' '.$data['hora_cita'].':00';
+
+        if (Cita::where('slot_activo', $slotActivo)->exists()) {
+            throw ValidationException::withMessages([
+                'hora_cita' => __('validation.custom.hora_cita.ocupada'),
+            ]);
+        }
+
+        try {
+            $cita = DB::transaction(fn (): Cita => Cita::create([
+            'usuario_id' => Auth::id(),
             'unidad_prenda_id' => $data['unidad_prenda_id'] ?? null,
             'reserva_id' => null,
             'nombre_contacto' => $data['nombre_contacto'],
@@ -59,15 +88,26 @@ class CitaController extends Controller
             'tipo_servicio' => $data['tipo_servicio'] ?? 'Prueba y entalle presencial',
             'estado' => 'agendada',
             'notas_modista' => $data['notas_modista'] ?? null,
-        ]);
+            'slot_activo' => $slotActivo,
+            ]));
+        } catch (QueryException $exception) {
+            if (Cita::where('slot_activo', $slotActivo)->exists()) {
+                throw ValidationException::withMessages([
+                    'hora_cita' => __('validation.custom.hora_cita.ocupada'),
+                ]);
+            }
+
+            throw $exception;
+        }
 
         $detallePrenda = $cita->unidadPrenda
             ? " ({$cita->unidadPrenda->prenda->nombre})"
             : '';
 
-        return redirect()
-            ->route('citas.index')
-            ->with('status', "Cita agendada para {$data['nombre_contacto']}{$detallePrenda}.");
+        return back()->with(
+            'status',
+            "La solicitud de cita fue registrada{$detallePrenda}. El atelier confirmará el turno."
+        );
     }
 
     public function update(Request $request, Cita $cita): RedirectResponse
@@ -77,7 +117,17 @@ class CitaController extends Controller
             'notas_modista' => ['nullable', 'string'],
         ]);
 
-        $cita->update($validated);
+        $slotActivo = in_array($validated['estado'], ['agendada', 'reprogramada'], true)
+            ? $cita->fecha_cita->format('Y-m-d').' '.substr((string) $cita->hora_cita, 0, 8)
+            : null;
+
+        if ($slotActivo && Cita::where('slot_activo', $slotActivo)->whereKeyNot($cita->getKey())->exists()) {
+            throw ValidationException::withMessages([
+                'estado' => __('validation.custom.hora_cita.ocupada'),
+            ]);
+        }
+
+        $cita->update([...$validated, 'slot_activo' => $slotActivo]);
 
         return back()->with('status', 'Estado de la cita actualizado.');
     }

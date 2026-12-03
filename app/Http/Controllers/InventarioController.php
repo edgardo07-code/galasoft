@@ -78,7 +78,7 @@ class InventarioController extends Controller
                 [
                     'categoria_id' => $validated['categoria_id'],
                     'nombre' => $validated['nombre'],
-                    'descripcion' => $validated['descripcion'] ?: "Pieza de gala confeccionada en {$validated['composicion_tela']}.",
+                    'descripcion' => ($validated['descripcion'] ?? null) ?: "Pieza de gala confeccionada en {$validated['composicion_tela']}.",
                     'composicion_tela' => $validated['composicion_tela'],
                     'tarifa_alquiler_dia' => $validated['tarifa_alquiler_dia'],
                     'deposito_garantia' => $validated['deposito_garantia'] ?? 50000,
@@ -97,7 +97,7 @@ class InventarioController extends Controller
                 'prenda_id' => $prenda->id,
                 'sku' => $sku,
                 'talla' => $validated['talla'],
-                'color' => $validated['color'] ?: 'Estándar',
+                'color' => ($validated['color'] ?? null) ?: 'Estándar',
                 'estado' => 'disponible',
                 'token_codigo_qr' => 'QR-'.strtoupper(Str::random(10)),
             ]);

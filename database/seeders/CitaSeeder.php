@@ -31,6 +31,7 @@ class CitaSeeder extends Seeder
                 'tipo_servicio' => 'Prueba y entalle presencial',
                 'estado' => 'agendada',
                 'notas_modista' => 'Revisar largo de basta para tacón de 9 cm.',
+                'slot_activo' => now()->addDays(2)->toDateString().' 10:00:00',
             ],
             [
                 'usuario_id' => null, // Cliente invitado aún sin cuenta
@@ -43,6 +44,7 @@ class CitaSeeder extends Seeder
                 'tipo_servicio' => 'Asesoría de estilismo y colección',
                 'estado' => 'agendada',
                 'notas_modista' => null,
+                'slot_activo' => now()->addDays(3)->toDateString().' 14:00:00',
             ],
             [
                 'usuario_id' => $camila->id,
@@ -55,6 +57,7 @@ class CitaSeeder extends Seeder
                 'tipo_servicio' => 'Entalle final pre-entrega',
                 'estado' => 'asistida',
                 'notas_modista' => 'Ajuste temporal de 1.5 cm en tirantes aprobado por clienta.',
+                'slot_activo' => null,
             ],
         ];
 

@@ -98,7 +98,7 @@
                         required
                         class="w-full h-11 px-space-md rounded bg-surface-container-low text-[13px] text-on-surface focus:outline-none focus:ring-1 focus:ring-secondary"
                     >
-                        @foreach (['10:00', '11:00', '11:30', '14:00', '15:30', '17:00', '18:00'] as $slot)
+                        @foreach (\App\Models\Cita::TURNOS as $slot)
                             <option value="{{ $slot }}" @selected(old('hora_cita', '11:00') === $slot)>
                                 {{ $slot }} hrs
                             </option>

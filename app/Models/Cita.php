@@ -7,6 +7,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Cita extends Model
 {
+    public const TURNOS = ['10:00', '11:00', '11:30', '14:00', '15:30', '17:00', '18:00'];
+
     public const ESTADOS = [
         'agendada' => 'Agendada',
         'asistida' => 'Asistida',
@@ -27,6 +29,7 @@ class Cita extends Model
         'tipo_servicio',
         'estado',
         'notas_modista',
+        'slot_activo',
     ];
 
     /**

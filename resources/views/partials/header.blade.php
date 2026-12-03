@@ -16,36 +16,55 @@
                 >
                     Catálogo
                 </a>
-                <a
-                    href="{{ route('citas.index') }}"
-                    @if(request()->routeIs('citas.*')) aria-current="page" @endif
-                    class="text-[12px] font-semibold uppercase tracking-[0.08em] pb-1 transition-colors whitespace-nowrap shrink-0 {{ request()->routeIs('citas.*') ? 'text-on-surface border-b border-secondary' : 'text-on-surface-variant hover:text-on-surface' }}"
-                >
-                    Citas
-                </a>
-                <a
-                    href="{{ route('inventario.index') }}"
-                    @if(request()->routeIs('inventario.*')) aria-current="page" @endif
-                    class="text-[12px] font-semibold uppercase tracking-[0.08em] pb-1 transition-colors whitespace-nowrap shrink-0 {{ request()->routeIs('inventario.*') ? 'text-on-surface border-b border-secondary' : 'text-on-surface-variant hover:text-on-surface' }}"
-                >
-                    Inventario
-                </a>
-                <a
-                    href="{{ route('ajustes.index') }}"
-                    @if(request()->routeIs('ajustes.*')) aria-current="page" @endif
-                    class="text-[12px] font-semibold uppercase tracking-[0.08em] pb-1 transition-colors whitespace-nowrap shrink-0 {{ request()->routeIs('ajustes.*') ? 'text-on-surface border-b border-secondary' : 'text-on-surface-variant hover:text-on-surface' }}"
-                >
-                    Ajustes
-                </a>
+                @auth
+                    @if (in_array(auth()->user()->rol, ['administrador', 'modista_sastre'], true))
+                        <a
+                            href="{{ route('citas.index') }}"
+                            @if(request()->routeIs('citas.*')) aria-current="page" @endif
+                            class="text-[12px] font-semibold uppercase tracking-[0.08em] pb-1 transition-colors whitespace-nowrap shrink-0 {{ request()->routeIs('citas.*') ? 'text-on-surface border-b border-secondary' : 'text-on-surface-variant hover:text-on-surface' }}"
+                        >
+                            Citas
+                        </a>
+                        <a
+                            href="{{ route('inventario.index') }}"
+                            @if(request()->routeIs('inventario.*')) aria-current="page" @endif
+                            class="text-[12px] font-semibold uppercase tracking-[0.08em] pb-1 transition-colors whitespace-nowrap shrink-0 {{ request()->routeIs('inventario.*') ? 'text-on-surface border-b border-secondary' : 'text-on-surface-variant hover:text-on-surface' }}"
+                        >
+                            Inventario
+                        </a>
+                    @endif
+                    @if (auth()->user()->rol === 'administrador')
+                        <a
+                            href="{{ route('ajustes.index') }}"
+                            @if(request()->routeIs('ajustes.*')) aria-current="page" @endif
+                            class="text-[12px] font-semibold uppercase tracking-[0.08em] pb-1 transition-colors whitespace-nowrap shrink-0 {{ request()->routeIs('ajustes.*') ? 'text-on-surface border-b border-secondary' : 'text-on-surface-variant hover:text-on-surface' }}"
+                        >
+                            Ajustes
+                        </a>
+                    @endif
+                @endauth
             </nav>
 
-            <a
-                href="{{ route('ajustes.index') }}"
-                aria-label="Perfil de atelier"
-                class="w-9 h-9 rounded-full bg-primary text-on-primary flex items-center justify-center hover:bg-primary-container transition-colors shrink-0"
-            >
-                <span class="material-symbols-outlined text-[18px]">person</span>
-            </a>
+            @auth
+                <form action="{{ route('logout') }}" method="POST">
+                    @csrf
+                    <button
+                        type="submit"
+                        aria-label="Cerrar sesión"
+                        class="w-9 h-9 rounded-full bg-primary text-on-primary flex items-center justify-center hover:bg-primary-container transition-colors shrink-0 cursor-pointer"
+                    >
+                        <span class="material-symbols-outlined text-[18px]">logout</span>
+                    </button>
+                </form>
+            @else
+                <a
+                    href="{{ route('login') }}"
+                    aria-label="Iniciar sesión"
+                    class="w-9 h-9 rounded-full bg-primary text-on-primary flex items-center justify-center hover:bg-primary-container transition-colors shrink-0"
+                >
+                    <span class="material-symbols-outlined text-[18px]">person</span>
+                </a>
+            @endauth
 
             <button
                 type="button"
@@ -70,24 +89,30 @@
         >
             Catálogo
         </a>
-        <a
-            href="{{ route('citas.index') }}"
-            class="py-2 text-[12px] font-semibold uppercase tracking-[0.08em] {{ request()->routeIs('citas.*') ? 'text-on-surface' : 'text-on-surface-variant' }}"
-        >
-            Citas
-        </a>
-        <a
-            href="{{ route('inventario.index') }}"
-            class="py-2 text-[12px] font-semibold uppercase tracking-[0.08em] {{ request()->routeIs('inventario.*') ? 'text-on-surface' : 'text-on-surface-variant' }}"
-        >
-            Inventario
-        </a>
-        <a
-            href="{{ route('ajustes.index') }}"
-            class="py-2 text-[12px] font-semibold uppercase tracking-[0.08em] {{ request()->routeIs('ajustes.*') ? 'text-on-surface' : 'text-on-surface-variant' }}"
-        >
-            Ajustes
-        </a>
+        @auth
+            @if (in_array(auth()->user()->rol, ['administrador', 'modista_sastre'], true))
+                <a
+                    href="{{ route('citas.index') }}"
+                    class="py-2 text-[12px] font-semibold uppercase tracking-[0.08em] {{ request()->routeIs('citas.*') ? 'text-on-surface' : 'text-on-surface-variant' }}"
+                >
+                    Citas
+                </a>
+                <a
+                    href="{{ route('inventario.index') }}"
+                    class="py-2 text-[12px] font-semibold uppercase tracking-[0.08em] {{ request()->routeIs('inventario.*') ? 'text-on-surface' : 'text-on-surface-variant' }}"
+                >
+                    Inventario
+                </a>
+            @endif
+            @if (auth()->user()->rol === 'administrador')
+                <a
+                    href="{{ route('ajustes.index') }}"
+                    class="py-2 text-[12px] font-semibold uppercase tracking-[0.08em] {{ request()->routeIs('ajustes.*') ? 'text-on-surface' : 'text-on-surface-variant' }}"
+                >
+                    Ajustes
+                </a>
+            @endif
+        @endauth
     </nav>
 </header>
 

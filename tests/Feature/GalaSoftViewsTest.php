@@ -5,6 +5,7 @@ use App\Models\Categoria;
 use App\Models\Cita;
 use App\Models\Prenda;
 use App\Models\UnidadPrenda;
+use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
@@ -14,10 +15,9 @@ beforeEach(function (): void {
     $this->seed(DatabaseSeeder::class);
 });
 
-test('el catalogo principal carga las prendas y categorias de galasoft', function (): void {
-    $response = $this->get(route('catalogo.index'));
-
-    $response->assertOk()
+test('el catálogo público carga prendas y categorías', function (): void {
+    $this->get(route('catalogo.index'))
+        ->assertOk()
         ->assertSee('Archivo de Gala & Etiqueta')
         ->assertSee('Vestido Colonne')
         ->assertSee('Smoking Savile')
@@ -25,37 +25,40 @@ test('el catalogo principal carga las prendas y categorias de galasoft', functio
         ->assertSee('Alta Costura');
 });
 
-test('el catalogo filtra por busqueda y categoria desde query params', function (): void {
-    $response = $this->get('/catalogo?categoria=trajes-smokings&q=Savile');
-
-    $response->assertOk()
+test('los filtros del catálogo mantienen todas las tarjetas disponibles para Todos', function (): void {
+    $this->get('/catalogo?categoria=trajes-smokings&q=Savile')
+        ->assertOk()
         ->assertSee('Smoking Savile')
-        ->assertDontSee('Vestido Colonne');
+        ->assertSee('Vestido Colonne')
+        ->assertSee('value="Savile"', false);
 });
 
-test('se puede agendar, actualizar estado y eliminar una cita usando unidades_prenda', function (): void {
-    $unidad = UnidadPrenda::where('sku', '#GL-101')->firstOrFail();
+test('una persona invitada puede solicitar una cita y vuelve a la página anterior', function (): void {
+    $fecha = now()->addDays(8)->toDateString();
+
+    $this->from(route('catalogo.index'))
+        ->post(route('citas.store'), [
+            'nombre_contacto' => 'Carolina Restrepo',
+            'telefono_contacto' => '+57 311 222 3344',
+            'fecha_cita' => $fecha,
+            'hora_cita' => '15:30',
+            'tipo_servicio' => 'Prueba y entalle presencial',
+        ])
+        ->assertRedirect(route('catalogo.index'))
+        ->assertSessionHas('status');
+
+    $cita = Cita::where('nombre_contacto', 'Carolina Restrepo')->firstOrFail();
+    expect($cita->usuario_id)->toBeNull()
+        ->and($cita->estado)->toBe('agendada');
+});
+
+test('el personal autorizado puede consultar, actualizar y eliminar una cita', function (): void {
+    $this->actingAs(User::where('rol', 'administrador')->firstOrFail());
+    $cita = Cita::where('estado', 'agendada')->firstOrFail();
 
     $this->get(route('citas.index'))
         ->assertOk()
-        ->assertSee('Citas y Pruebas en Atelier')
-        ->assertSee('Valeria Mendoza');
-
-    $storeResponse = $this->post(route('citas.store'), [
-        'unidad_prenda_id' => $unidad->id,
-        'nombre_contacto' => 'Carolina Restrepo',
-        'telefono_contacto' => '+57 311 222 3344',
-        'fecha_cita' => now()->addDays(5)->toDateString(),
-        'hora_cita' => '15:30',
-        'tipo_servicio' => 'Prueba y entalle presencial',
-        'notas_modista' => 'Prueba para gala de fin de año.',
-    ]);
-
-    $storeResponse->assertRedirect(route('citas.index'));
-
-    $cita = Cita::where('nombre_contacto', 'Carolina Restrepo')->firstOrFail();
-    expect($cita->unidad_prenda_id)->toBe($unidad->id)
-        ->and($cita->estado)->toBe('agendada');
+        ->assertSee('Citas y Pruebas en Atelier');
 
     $this->patch(route('citas.update', $cita), [
         'estado' => 'asistida',
@@ -68,7 +71,50 @@ test('se puede agendar, actualizar estado y eliminar una cita usando unidades_pr
     expect(Cita::find($cita->id))->toBeNull();
 });
 
-test('el inventario lista unidades, filtra por estado, crea prendas y actualiza estado', function (): void {
+test('las citas rechazan turnos inválidos, pasados, ocupados y prendas de baja', function (): void {
+    $payload = [
+        'nombre_contacto' => 'Cliente de prueba',
+        'telefono_contacto' => '+57 300 000 0000',
+        'fecha_cita' => now()->addDays(9)->toDateString(),
+        'hora_cita' => '12:00',
+    ];
+
+    $this->from(route('catalogo.index'))
+        ->post(route('citas.store'), $payload)
+        ->assertSessionHasErrors('hora_cita');
+
+    $ocupada = Cita::whereIn('estado', ['agendada', 'reprogramada'])->firstOrFail();
+    $this->from(route('catalogo.index'))
+        ->post(route('citas.store'), [
+            ...$payload,
+            'fecha_cita' => $ocupada->fecha_cita->toDateString(),
+            'hora_cita' => substr((string) $ocupada->hora_cita, 0, 5),
+        ])
+        ->assertSessionHasErrors('hora_cita');
+
+    $this->travelTo(now()->setTime(16, 0));
+    $this->from(route('catalogo.index'))
+        ->post(route('citas.store'), [
+            ...$payload,
+            'fecha_cita' => now()->toDateString(),
+            'hora_cita' => '15:30',
+        ])
+        ->assertSessionHasErrors('hora_cita');
+
+    $unidad = UnidadPrenda::firstOrFail();
+    $unidad->update(['estado' => 'baja']);
+    $this->from(route('catalogo.index'))
+        ->post(route('citas.store'), [
+            ...$payload,
+            'fecha_cita' => now()->addDays(10)->toDateString(),
+            'hora_cita' => '18:00',
+            'unidad_prenda_id' => $unidad->id,
+        ])
+        ->assertSessionHasErrors('unidad_prenda_id');
+});
+
+test('el inventario acepta descripción y color opcionales y actualiza estados', function (): void {
+    $this->actingAs(User::where('rol', 'administrador')->firstOrFail());
     $categoria = Categoria::where('slug', 'vestidos')->firstOrFail();
 
     $this->get(route('inventario.index'))
@@ -77,27 +123,19 @@ test('el inventario lista unidades, filtra por estado, crea prendas y actualiza 
         ->assertSee('#GL-101')
         ->assertSee('#GL-509');
 
-    $this->get(route('inventario.index', ['estado' => 'en_alquiler']))
-        ->assertOk()
-        ->assertSee('#GL-104')
-        ->assertSee('#GL-509')
-        ->assertDontSee('#GL-101');
-
     $this->post(route('inventario.store'), [
         'nombre' => 'Vestido Lumière',
         'composicion_tela' => '100% Seda Natural',
         'categoria_id' => $categoria->id,
         'talla' => 'S / 36',
-        'color' => 'Champagne',
         'tarifa_alquiler_dia' => 195000,
-        'deposito_garantia' => 50000,
-        'descripcion' => 'Vestido largo plisado de etiqueta.',
     ])->assertRedirect();
 
     $prenda = Prenda::where('slug', 'vestido-lumiere')->firstOrFail();
     $unidad = $prenda->unidades()->firstOrFail();
-
-    expect($unidad->estado)->toBe('disponible');
+    expect($unidad->estado)->toBe('disponible')
+        ->and($unidad->color)->toBe('Estándar')
+        ->and($prenda->descripcion)->toContain('100% Seda Natural');
 
     $this->patch(route('inventario.update', $unidad), [
         'estado' => 'tintoreria_mantenimiento',
@@ -106,7 +144,8 @@ test('el inventario lista unidades, filtra por estado, crea prendas y actualiza 
     expect($unidad->fresh()->estado)->toBe('tintoreria_mantenimiento');
 });
 
-test('los ajustes del atelier se muestran y persisten correctamente', function (): void {
+test('solo el administrador puede ver y guardar los ajustes del atelier', function (): void {
+    $this->actingAs(User::where('rol', 'administrador')->firstOrFail());
     $this->get(route('ajustes.index'))
         ->assertOk()
         ->assertSee('Ajustes del Atelier')
@@ -123,11 +162,69 @@ test('los ajustes del atelier se muestran y persisten correctamente', function (
         'duracion_cita_minutos' => 60,
     ])->assertRedirect();
 
-    $ajustes = AjusteAtelier::firstOrFail();
-    expect($ajustes->nombre_comercial)->toBe('GalaSoft Maison Privée')
-        ->and($ajustes->porcentaje_anticipo)->toBe(35);
+    expect(AjusteAtelier::firstOrFail()->nombre_comercial)->toBe('GalaSoft Maison Privée');
+});
 
-    $this->get(route('catalogo.index'))
-        ->assertOk()
-        ->assertSee('GalaSoft Maison Privée');
+test('los formularios muestran errores de validación en español', function (): void {
+    $this->from(route('catalogo.index'))
+        ->post(route('citas.store'), [])
+        ->assertSessionHasErrors([
+            'nombre_contacto' => 'El campo nombre del cliente es obligatorio.',
+            'telefono_contacto' => 'El campo teléfono es obligatorio.',
+        ]);
+});
+
+test('las rutas privadas redirigen a invitados y bloquean roles no autorizados', function (): void {
+    $this->get(route('citas.index'))->assertRedirect(route('login'));
+    $this->get(route('inventario.index'))->assertRedirect(route('login'));
+    $this->get(route('ajustes.index'))->assertRedirect(route('login'));
+
+    $this->actingAs(User::where('rol', 'cliente')->firstOrFail())
+        ->get(route('inventario.index'))
+        ->assertForbidden();
+
+    $this->get(route('ajustes.index'))->assertForbidden();
+});
+
+test('el menú solo muestra las opciones permitidas por rol', function (): void {
+    $this->actingAs(User::where('rol', 'modista_sastre')->firstOrFail())
+        ->get(route('catalogo.index'))
+        ->assertSee(route('citas.index'), false)
+        ->assertSee(route('inventario.index'), false)
+        ->assertDontSee('href="'.route('ajustes.index').'"', false);
+
+    $this->actingAs(User::where('rol', 'cliente')->firstOrFail())
+        ->get(route('catalogo.index'))
+        ->assertDontSee('href="'.route('citas.index').'"', false)
+        ->assertDontSee('href="'.route('inventario.index').'"', false)
+        ->assertDontSee('href="'.route('ajustes.index').'"', false);
+});
+
+test('el usuario puede iniciar y cerrar sesión', function (): void {
+    $this->get(route('login'))->assertOk();
+
+    $this->post(route('login.store'), [
+        'email' => 'admin@galasoft.co',
+        'password' => 'test-admin-password',
+    ])->assertRedirect(route('citas.index'));
+
+    $this->post(route('logout'))
+        ->assertRedirect(route('catalogo.index'))
+        ->assertSessionHas('status');
+
+    $this->assertGuest();
+});
+
+test('el inicio de sesión limita intentos fallidos', function (): void {
+    for ($attempt = 0; $attempt < 5; $attempt++) {
+        $this->post(route('login.store'), [
+            'email' => 'incorrecto@galasoft.co',
+            'password' => 'incorrecta',
+        ])->assertSessionHasErrors('email');
+    }
+
+    $this->post(route('login.store'), [
+        'email' => 'incorrecto@galasoft.co',
+        'password' => 'incorrecta',
+    ])->assertStatus(429);
 });

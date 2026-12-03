@@ -8,6 +8,12 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
+        if (app()->environment('production')) {
+            $this->command?->warn('Se omitieron los datos de demostración en producción.');
+
+            return;
+        }
+
         $this->call([
             UserSeeder::class,
             CategoriaSeeder::class,

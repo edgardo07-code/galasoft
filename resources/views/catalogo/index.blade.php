@@ -200,6 +200,9 @@
         tabs.forEach((tab) => {
             tab.addEventListener('click', () => {
                 activeCategory = tab.getAttribute('data-category');
+                if (activeCategory === 'todos') {
+                    searchInput.value = '';
+                }
                 tabs.forEach((t) => {
                     const label = t.querySelector('span:first-child');
                     const underline = t.querySelector('.tab-underline');
@@ -214,6 +217,7 @@
         });
 
         searchInput.addEventListener('input', filterCatalog);
+        filterCatalog();
 
         document.querySelectorAll('.rent-btn').forEach((btn) => {
             btn.addEventListener('click', () => {

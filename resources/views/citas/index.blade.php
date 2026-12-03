@@ -119,7 +119,7 @@
                         </select>
                     </form>
 
-                    <form action="{{ route('citas.destroy', $cita) }}" method="POST">
+                    <form action="{{ route('citas.destroy', $cita) }}" method="POST" onsubmit="return confirm('¿Confirma que desea eliminar esta cita?');">
                         @csrf
                         @method('DELETE')
                         <button
@@ -238,7 +238,7 @@
                         required
                         class="w-full h-11 px-space-md rounded bg-surface-container-low text-[13px] text-on-surface focus:outline-none focus:ring-1 focus:ring-secondary"
                     >
-                        @foreach (['10:00', '11:00', '11:30', '14:00', '15:30', '17:00', '18:00'] as $slot)
+                        @foreach (\App\Models\Cita::TURNOS as $slot)
                             <option value="{{ $slot }}">{{ $slot }} hrs</option>
                         @endforeach
                     </select>
