@@ -13,7 +13,7 @@ use Illuminate\View\View;
 
 class PedidosController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request, string $empresa): View
     {
         $filters = $request->validate([
             'q' => ['nullable', 'string', 'max:100'],
@@ -39,14 +39,14 @@ class PedidosController extends Controller
         ]);
     }
 
-    public function show(Pedido $pedido): View
+    public function show(string $empresa, Pedido $pedido): View
     {
         $pedido->load(['usuario', 'reservas.unidadPrenda.prenda', 'seguimientos.usuario']);
 
         return view('pedidos.show', ['pedido' => $pedido]);
     }
 
-    public function mine(Request $request): View
+    public function mine(Request $request, string $empresa): View
     {
         return view('pedidos.cliente', [
             'pedidos' => $request->user()->pedidos()
@@ -56,7 +56,7 @@ class PedidosController extends Controller
         ]);
     }
 
-    public function tracking(string $token): View
+    public function tracking(string $empresa, string $token): View
     {
         $pedido = Pedido::where('token_seguimiento', $token)
             ->with(['reservas.unidadPrenda.prenda', 'seguimientos.usuario'])
@@ -65,7 +65,7 @@ class PedidosController extends Controller
         return view('pedidos.seguimiento', ['pedido' => $pedido]);
     }
 
-    public function update(Request $request, Pedido $pedido): RedirectResponse
+    public function update(Request $request, string $empresa, Pedido $pedido): RedirectResponse
     {
         $shipmentChanged = $request->input('estado_envio') !== $pedido->estado_envio
             || $request->input('transportadora') !== $pedido->transportadora
@@ -132,7 +132,7 @@ class PedidosController extends Controller
         });
 
         return redirect()
-            ->route('pedidos.show', $pedido)
+            ->route('pedidos.show', ['pedido' => $pedido])
             ->with('status', 'El pedido y su seguimiento fueron actualizados.');
     }
 }

@@ -2,11 +2,15 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToEmpresa;
+use App\Models\Concerns\HasEncryptedRouteKey;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class ItemCarrito extends Model
 {
+    use BelongsToEmpresa, HasEncryptedRouteKey;
+
     protected $table = 'items_carrito';
 
     protected $fillable = [

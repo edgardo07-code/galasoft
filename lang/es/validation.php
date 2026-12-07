@@ -18,7 +18,11 @@ return [
     'date_format' => 'El campo :attribute debe tener el formato :format.',
     'in' => 'El valor seleccionado para :attribute no es válido.',
     'exists' => 'El valor seleccionado para :attribute no es válido.',
+    'unique' => 'El campo :attribute ya está en uso.',
     'custom' => [
+        'email' => [
+            'unique' => 'Este correo electrónico ya está registrado en esta tienda. Inicia sesión o usa otro correo.',
+        ],
         'fecha_cita' => [
             'after_or_equal' => 'La fecha de la cita no puede ser anterior a hoy.',
         ],

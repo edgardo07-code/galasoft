@@ -1,17 +1,22 @@
 @extends('layouts.app')
 
-@section('title', 'GalaSoft — Iniciar sesión')
+@php
+    $storeBrandName = $ajustesAtelier?->nombre_comercial ?? $atelierNombre ?? 'Tienda';
+    $platformLoginUrl = rtrim((string) config('app.url'), '/').route('platform.login', [], false);
+@endphp
+
+@section('title', $storeBrandName.' — Acceso de clientes')
 
 @section('content')
 <section class="mx-auto max-w-md bg-surface-container-lowest rounded-lg p-6 md:p-8 shadow-sm border border-outline-variant/25">
     <span class="text-[11px] font-semibold uppercase text-secondary tracking-[0.12em]">
-        Acceso a GalaSoft
+        Acceso de clientes
     </span>
     <h1 class="font-serif text-[28px] leading-[1.25] font-semibold text-on-surface mt-1">
         Iniciar sesión
     </h1>
     <p class="text-sm text-on-surface-variant mt-2">
-        Accede con tu cuenta de administrador, empleado o cliente.
+        Inicia sesión en {{ $storeBrandName }} para gestionar tu carrito y consultar tus pedidos.
     </p>
 
     <form action="{{ route('login.store') }}" method="POST" class="mt-6 flex flex-col gap-4">
@@ -51,5 +56,11 @@
             Iniciar sesión
         </button>
     </form>
+    <p class="text-sm text-on-surface-variant mt-5">
+        ¿Aún no tienes cuenta? <a href="{{ route('register') }}" class="font-semibold text-secondary underline">Regístrate como cliente</a>
+    </p>
+    <p class="text-sm text-on-surface-variant mt-2">
+        ¿Trabajas en esta empresa? <a href="{{ $platformLoginUrl }}" class="font-semibold text-secondary underline">Accede al panel de GalaSoft</a>
+    </p>
 </section>
 @endsection

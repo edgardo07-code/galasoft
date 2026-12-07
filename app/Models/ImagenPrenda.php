@@ -2,11 +2,14 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToEmpresa;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class ImagenPrenda extends Model
 {
+    use BelongsToEmpresa;
+
     protected $table = 'imagenes_prendas';
 
     protected $fillable = [

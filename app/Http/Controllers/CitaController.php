@@ -5,19 +5,21 @@ namespace App\Http\Controllers;
 use App\Models\Cita;
 use App\Models\Reserva;
 use App\Models\UnidadPrenda;
+use App\Support\EncryptedId;
+use App\Support\TenantContext;
 use Carbon\Carbon;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Database\QueryException;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class CitaController extends Controller
 {
-    public function index(): View
+    public function index(string $empresa): View
     {
         $citas = Cita::with(['unidadPrenda.prenda', 'usuario', 'reserva'])
             ->orderBy('fecha_cita')
@@ -41,12 +43,16 @@ class CitaController extends Controller
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, string $empresa): RedirectResponse
     {
+        $request->merge(['unidad_prenda_id' => EncryptedId::decode($request->input('unidad_prenda_id'))]);
+        $empresaId = app(TenantContext::class)->requireId();
         $data = $request->validate([
             'unidad_prenda_id' => [
                 'nullable',
-                Rule::exists('unidades_prenda', 'id')->where('estado', 'disponible'),
+                Rule::exists('unidades_prenda', 'id')
+                    ->where('empresa_id', $empresaId)
+                    ->where('estado', 'disponible'),
             ],
             'nombre_contacto' => ['required', 'string', 'max:150'],
             'telefono_contacto' => ['required', 'string', 'max:25'],
@@ -78,17 +84,17 @@ class CitaController extends Controller
 
         try {
             $cita = DB::transaction(fn (): Cita => Cita::create([
-            'usuario_id' => Auth::id(),
-            'unidad_prenda_id' => $data['unidad_prenda_id'] ?? null,
-            'reserva_id' => null,
-            'nombre_contacto' => $data['nombre_contacto'],
-            'telefono_contacto' => $data['telefono_contacto'],
-            'fecha_cita' => $data['fecha_cita'],
-            'hora_cita' => $data['hora_cita'].':00',
-            'tipo_servicio' => $data['tipo_servicio'] ?? 'Prueba y entalle presencial',
-            'estado' => 'agendada',
-            'notas_modista' => $data['notas_modista'] ?? null,
-            'slot_activo' => $slotActivo,
+                'usuario_id' => Auth::id(),
+                'unidad_prenda_id' => $data['unidad_prenda_id'] ?? null,
+                'reserva_id' => null,
+                'nombre_contacto' => $data['nombre_contacto'],
+                'telefono_contacto' => $data['telefono_contacto'],
+                'fecha_cita' => $data['fecha_cita'],
+                'hora_cita' => $data['hora_cita'].':00',
+                'tipo_servicio' => $data['tipo_servicio'] ?? 'Prueba y entalle presencial',
+                'estado' => 'agendada',
+                'notas_modista' => $data['notas_modista'] ?? null,
+                'slot_activo' => $slotActivo,
             ]));
         } catch (QueryException $exception) {
             if (Cita::where('slot_activo', $slotActivo)->exists()) {
@@ -110,7 +116,7 @@ class CitaController extends Controller
         );
     }
 
-    public function update(Request $request, Cita $cita): RedirectResponse
+    public function update(Request $request, string $empresa, Cita $cita): RedirectResponse
     {
         $validated = $request->validate([
             'estado' => ['required', 'in:agendada,asistida,reprogramada,cancelada'],
@@ -132,7 +138,7 @@ class CitaController extends Controller
         return back()->with('status', 'Estado de la cita actualizado.');
     }
 
-    public function destroy(Cita $cita): RedirectResponse
+    public function destroy(string $empresa, Cita $cita): RedirectResponse
     {
         $cita->delete();
 

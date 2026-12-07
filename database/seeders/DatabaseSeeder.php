@@ -2,6 +2,8 @@
 
 namespace Database\Seeders;
 
+use App\Models\Empresa;
+use App\Support\TenantContext;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
@@ -13,6 +15,12 @@ class DatabaseSeeder extends Seeder
 
             return;
         }
+
+        $empresa = Empresa::firstOrCreate(
+            ['slug' => config('galasoft.tenant_default_slug')],
+            ['nombre_comercial' => 'GalaSoft Atelier']
+        );
+        app(TenantContext::class)->set($empresa);
 
         $this->call([
             UserSeeder::class,

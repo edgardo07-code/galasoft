@@ -90,7 +90,7 @@
                     </div>
                     <div class="flex items-center justify-between lg:justify-end gap-space-lg">
                         <span class="text-base font-semibold tabular-nums text-on-surface">${{ number_format((float) $pedido->total, 0, ',', '.') }} COP</span>
-                        <a href="{{ route('pedidos.show', $pedido) }}" class="px-space-md py-space-sm rounded bg-primary text-on-primary text-xs font-semibold whitespace-nowrap transition-colors hover:bg-primary-container">
+                        <a href="{{ route('pedidos.show', ['pedido' => $pedido]) }}" class="px-space-md py-space-sm rounded bg-primary text-on-primary text-xs font-semibold whitespace-nowrap transition-colors hover:bg-primary-container">
                             Administrar pedido
                         </a>
                     </div>

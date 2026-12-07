@@ -102,7 +102,7 @@
                         {{ $cita->fecha_cita->format('d/m/Y') }} · {{ \Illuminate\Support\Str::substr((string) $cita->hora_cita, 0, 5) }} hrs
                     </span>
 
-                    <form action="{{ route('citas.update', $cita) }}" method="POST">
+                    <form action="{{ route('citas.update', ['cita' => $cita]) }}" method="POST">
                         @csrf
                         @method('PATCH')
                         <select
@@ -119,7 +119,7 @@
                         </select>
                     </form>
 
-                    <form action="{{ route('citas.destroy', $cita) }}" method="POST" onsubmit="return confirm('¿Confirma que desea eliminar esta cita?');">
+                    <form action="{{ route('citas.destroy', ['cita' => $cita]) }}" method="POST" onsubmit="return confirm('¿Confirma que desea eliminar esta cita?');">
                         @csrf
                         @method('DELETE')
                         <button
@@ -173,7 +173,7 @@
                 >
                     <option value="">Asesoría general sin prenda asignada</option>
                     @foreach ($unidades as $unidad)
-                        <option value="{{ $unidad->id }}">
+                        <option value="{{ $unidad->getRouteKey() }}">
                             {{ $unidad->prenda->nombre }} — {{ $unidad->sku }} (Talla {{ $unidad->talla }})
                         </option>
                     @endforeach

@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'GalaSoft — Archivo de Gala & Etiqueta')
+@section('title', $ajustes->nombre_comercial.' — Catálogo')
 
 @section('content')
 <div class="flex flex-col w-full">
@@ -9,10 +9,10 @@
         <div class="flex flex-col md:flex-row md:items-end justify-between gap-space-lg">
             <div class="flex flex-col gap-space-xs max-w-xl">
                 <span class="text-[11px] font-semibold uppercase text-secondary tracking-[0.12em]">
-                    Colección Atelier {{ date('Y') }}
+                    Catálogo {{ date('Y') }}
                 </span>
                 <h1 class="font-serif text-[28px] md:text-[32px] leading-[1.25] font-semibold tracking-[-0.01em] text-on-surface">
-                    Archivo de Gala &amp; Etiqueta
+                    {{ $ajustes->nombre_comercial }}
                 </h1>
             </div>
 
@@ -67,9 +67,22 @@
 
     {{-- Grilla de prendas --}}
     <section class="w-full pb-space-xl">
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-gutter gap-y-space-xl" id="catalog-grid">
+        <div class="grid grid-cols-1 sm:grid-cols-2 {{ $ajustes->estilo_tarjetas === 'compact' ? 'lg:grid-cols-5' : 'lg:grid-cols-4' }} gap-x-gutter gap-y-space-xl" id="catalog-grid">
             @foreach ($prendas as $prenda)
                 @php
+                    $cardStyle = $ajustes->estilo_tarjetas ?? 'editorial';
+                    $cardClasses = match ($cardStyle) {
+                        'soft' => 'rounded-3xl shadow-md hover:shadow-xl',
+                        'compact' => 'rounded-md border border-outline-variant/30 shadow-none hover:shadow-sm',
+                        default => 'rounded-lg shadow-sm hover:shadow-md',
+                    };
+                    $imageRatio = match ($cardStyle) {
+                        'soft' => 'aspect-[4/5]',
+                        'compact' => 'aspect-square',
+                        default => 'aspect-[3/4]',
+                    };
+                    $contentPadding = $cardStyle === 'compact' ? 'p-space-md' : 'p-space-lg';
+                    $buttonShape = $cardStyle === 'soft' ? 'rounded-full' : 'rounded';
                     $formattedRate = '$' . number_format((float) $prenda->tarifa_alquiler_dia, 0, ',', '.');
                     $unidadesDisponibles = $prenda->unidades->where('estado', 'disponible');
                     $primeraUnidad = $unidadesDisponibles->first() ?? $prenda->unidades->first();
@@ -79,7 +92,7 @@
                         ? $primeraUnidad->etiquetaEstado()
                         : null;
                     $unidadesPayload = $prenda->unidades->map(fn ($u) => [
-                        'id' => $u->id,
+                        'id' => $u->getRouteKey(),
                         'sku' => $u->sku,
                         'talla' => $u->talla,
                         'color' => $u->color ?? 'Estándar',
@@ -87,22 +100,27 @@
                         'etiqueta' => $u->etiquetaEstado(),
                     ])->values();
                     $unidadesCarritoPayload = $unidadesDisponibles->map(fn ($u) => [
-                        'id' => $u->id,
+                        'id' => $u->getRouteKey(),
                         'sku' => $u->sku,
                         'talla' => $u->talla,
                         'color' => $u->color ?? 'Estándar',
                     ])->values();
                 @endphp
                 <article
-                    class="garment-card group flex flex-col bg-surface-container-lowest rounded-lg overflow-hidden shadow-sm hover:shadow-md transition-all duration-300"
+                    class="garment-card group flex flex-col bg-surface-container-lowest {{ $cardClasses }} overflow-hidden transition-all duration-300"
                     data-category="{{ $prenda->categoria?->slug ?? 'todos' }}"
                     data-search="{{ mb_strtolower($prenda->nombre . ' ' . $prenda->composicion_tela . ' ' . $prenda->descripcion . ' ' . ($prenda->categoria?->nombre ?? '')) }}"
                 >
-                    <div class="relative w-full aspect-[3/4] overflow-hidden bg-surface-container-low">
+                    <div class="catalog-image-shell relative w-full {{ $imageRatio }} overflow-hidden bg-surface-container-low">
+                        <div class="catalog-image-skeleton skeleton-block" aria-hidden="true">
+                            <span class="catalog-image-fallback">Imagen no disponible</span>
+                        </div>
                         <img
                             src="{{ $prenda->imagenUrl() }}"
                             alt="{{ $prenda->nombre }}"
                             referrerpolicy="no-referrer"
+                            loading="lazy"
+                            decoding="async"
                             class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
                         />
                         <span class="absolute top-space-md left-space-md bg-surface/90 backdrop-blur-sm px-space-sm py-space-xs rounded text-[11px] font-semibold tracking-[0.1em] text-on-surface uppercase">
@@ -115,7 +133,7 @@
                         @endif
                     </div>
 
-                    <div class="flex flex-col flex-1 justify-between p-space-lg gap-space-md">
+                    <div class="flex flex-col flex-1 justify-between {{ $contentPadding }} gap-space-md">
                         <div class="flex flex-col gap-space-xs">
                             <h2 class="font-serif text-[20px] leading-[28px] font-medium text-on-surface truncate">
                                 {{ $prenda->nombre }}
@@ -134,7 +152,7 @@
 
                                 <button
                                     type="button"
-                                    class="rent-btn px-space-md py-space-sm rounded text-[12px] font-semibold tracking-[0.06em] text-on-surface bg-surface-container-low hover:bg-primary hover:text-on-primary transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                                    class="rent-btn px-space-md py-space-sm {{ $buttonShape }} text-[12px] font-semibold tracking-[0.06em] text-on-surface bg-surface-container-low hover:bg-primary hover:text-on-primary transition-colors cursor-pointer whitespace-nowrap shrink-0"
                                     data-garment="{{ $prenda->nombre }}"
                                     data-fabric="{{ $prenda->composicion_tela }}"
                                     data-rate="{{ $formattedRate }} / día"
@@ -145,7 +163,7 @@
                             </div>
                             <button
                                 type="button"
-                                class="cart-add-btn w-full px-space-md py-space-sm rounded text-[12px] font-semibold tracking-[0.06em] text-on-primary bg-primary hover:bg-primary-container transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                                class="cart-add-btn w-full px-space-md py-space-sm {{ $buttonShape }} text-[12px] font-semibold tracking-[0.06em] text-on-primary bg-primary hover:bg-primary-container transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                                 data-garment="{{ $prenda->nombre }}"
                                 data-rate="{{ $formattedRate }} / día"
                                 data-units='@json($unidadesCarritoPayload)'

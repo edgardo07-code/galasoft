@@ -66,7 +66,7 @@
                                         {{ $unidad->sku }} · Talla {{ $unidad->talla }} · {{ $unidad->color ?? 'Estándar' }}
                                     </p>
                                 </div>
-                                <form action="{{ route('carrito.items.destroy', $item) }}" method="POST">
+                                <form action="{{ route('carrito.items.destroy', ['item' => $item]) }}" method="POST">
                                     @csrf
                                     @method('DELETE')
                                     <button type="submit" class="text-xs font-semibold text-error hover:underline cursor-pointer">
@@ -94,15 +94,15 @@
                 <h2 class="font-serif text-xl font-semibold text-on-surface">Datos del pedido</h2>
                 <div class="flex flex-col gap-1">
                     <label for="nombre_cliente" class="text-[11px] font-semibold uppercase tracking-[0.08em] text-on-surface-variant">Nombre completo</label>
-                    <input id="nombre_cliente" name="nombre_cliente" required maxlength="150" value="{{ old('nombre_cliente', auth()->user()?->name) }}" class="h-10 px-3 rounded bg-surface-container-low text-sm" />
+                    <input id="nombre_cliente" name="nombre_cliente" required maxlength="150" value="{{ auth()->user()?->name ?? old('nombre_cliente') }}" @if (auth()->check()) readonly @endif class="h-10 px-3 rounded bg-surface-container-low text-sm" />
                 </div>
                 <div class="flex flex-col gap-1">
                     <label for="correo_cliente" class="text-[11px] font-semibold uppercase tracking-[0.08em] text-on-surface-variant">Correo electrónico</label>
-                    <input id="correo_cliente" name="correo_cliente" type="email" required maxlength="150" value="{{ old('correo_cliente', auth()->user()?->email) }}" class="h-10 px-3 rounded bg-surface-container-low text-sm" />
+                    <input id="correo_cliente" name="correo_cliente" type="email" required maxlength="150" value="{{ auth()->user()?->email ?? old('correo_cliente') }}" @if (auth()->check()) readonly @endif class="h-10 px-3 rounded bg-surface-container-low text-sm" />
                 </div>
                 <div class="flex flex-col gap-1">
                     <label for="telefono_cliente" class="text-[11px] font-semibold uppercase tracking-[0.08em] text-on-surface-variant">Teléfono</label>
-                    <input id="telefono_cliente" name="telefono_cliente" type="tel" required maxlength="25" value="{{ old('telefono_cliente', auth()->user()?->telefono) }}" class="h-10 px-3 rounded bg-surface-container-low text-sm" />
+                    <input id="telefono_cliente" name="telefono_cliente" type="tel" required maxlength="25" value="{{ auth()->user()?->telefono ?? old('telefono_cliente') }}" @if (auth()->user()?->telefono) readonly @endif class="h-10 px-3 rounded bg-surface-container-low text-sm" />
                 </div>
                 <div class="flex flex-col gap-1">
                     <label for="metodo_entrega" class="text-[11px] font-semibold uppercase tracking-[0.08em] text-on-surface-variant">Método de entrega</label>

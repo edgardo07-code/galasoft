@@ -11,7 +11,7 @@
             <h1 class="font-serif text-[30px] leading-tight font-semibold text-on-surface mt-1">{{ $pedido->codigo_pedido }}</h1>
             <p class="text-xs text-on-surface-variant mt-1">Creado {{ $pedido->created_at->format('d/m/Y H:i') }}</p>
         </div>
-        <a href="{{ route('pedidos.seguimiento', $pedido->token_seguimiento) }}" class="text-xs font-semibold text-secondary underline" target="_blank" rel="noopener">
+        <a href="{{ route('pedidos.seguimiento', ['token' => $pedido->token_seguimiento]) }}" class="text-xs font-semibold text-secondary underline" target="_blank" rel="noopener">
             Ver seguimiento del cliente
         </a>
     </div>
@@ -86,7 +86,7 @@
             </section>
         </div>
 
-        <form action="{{ route('pedidos.update', $pedido) }}" method="POST" class="rounded-lg border border-outline-variant/30 bg-surface-container-lowest p-space-md sm:p-space-lg flex flex-col gap-space-md">
+        <form action="{{ route('pedidos.update', ['pedido' => $pedido]) }}" method="POST" class="rounded-lg border border-outline-variant/30 bg-surface-container-lowest p-space-md sm:p-space-lg flex flex-col gap-space-md">
             @csrf
             @method('PATCH')
             <h2 class="font-serif text-xl font-semibold text-on-surface">Actualizar pedido y envío</h2>

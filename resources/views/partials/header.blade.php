@@ -1,15 +1,36 @@
-<header class="fixed top-0 w-full z-50 bg-surface/90 backdrop-blur-xl border-b border-outline-variant/40">
-    <div class="h-20 max-w-[1440px] mx-auto px-margin-mobile md:px-margin flex items-center justify-between gap-8">
+@php
+    $storeBrandName = $ajustesAtelier?->nombre_comercial ?? $atelierNombre ?? 'Tienda';
+    $storeLogoUrl = $ajustesAtelier?->logoUrl();
+    $platformHosts = config('galasoft.platform_hosts', []);
+    $platformDomain = strtolower((string) config('galasoft.platform_domain'));
+    $platformHosts[] = $platformDomain;
+    $platformHosts[] = 'www.'.$platformDomain;
+    $platformHosts = array_map('strtolower', $platformHosts);
+    $platformBaseUrl = in_array(strtolower(request()->getHost()), $platformHosts, true)
+        ? request()->getSchemeAndHttpHost()
+        : rtrim((string) config('app.url'), '/');
+    $logoutAction = auth()->check() && auth()->user()->hasRole('cliente')
+        ? route('logout')
+        : $platformBaseUrl.route('platform.logout', [], false);
+@endphp
+<header class="store-header fixed top-0 w-full z-50 bg-surface/90 backdrop-blur-xl border-b border-outline-variant/40" data-navbar-style="{{ $ajustesAtelier?->estilo_navbar ?? 'classic' }}">
+    <div class="store-header-inner h-20 max-w-[1440px] mx-auto px-margin-mobile md:px-margin flex items-center justify-between gap-8">
         <a
             href="{{ route('catalogo.index') }}"
-            class="inline-flex items-center gap-2 font-serif text-[23px] leading-8 font-medium tracking-tight text-on-surface whitespace-nowrap shrink-0"
+            class="store-header-brand inline-flex items-center gap-2 font-serif text-[23px] leading-8 font-medium tracking-tight text-on-surface whitespace-nowrap shrink-0"
         >
-            <img src="{{ asset('images/logotipo.svg') }}" alt="" aria-hidden="true" class="h-10 w-9 object-contain" />
-            <span>GalaSoft</span>
+            @if ($storeLogoUrl)
+                <img src="{{ $storeLogoUrl }}" alt="{{ $storeBrandName }}" class="h-10 w-10 rounded object-contain" />
+            @else
+                <span aria-hidden="true" class="flex h-10 w-10 items-center justify-center rounded-full bg-primary text-sm font-bold font-sans text-on-primary">
+                    {{ mb_strtoupper(mb_substr($storeBrandName, 0, 1)) }}
+                </span>
+            @endif
+            <span>{{ $storeBrandName }}</span>
         </a>
 
-        <div class="flex items-center gap-space-md md:gap-space-xl">
-            <nav class="hidden md:flex items-center gap-space-lg" aria-label="Navegación principal">
+        <div class="store-header-actions flex items-center gap-space-md md:gap-space-xl">
+            <nav class="store-nav-links hidden md:flex items-center gap-space-lg" aria-label="Navegación principal">
                 <a
                     href="{{ route('catalogo.index') }}"
                     @if(request()->routeIs('catalogo.*')) aria-current="page" @endif
@@ -43,6 +64,15 @@
                             class="text-[12px] font-semibold uppercase tracking-[0.08em] pb-1 transition-colors whitespace-nowrap shrink-0 {{ request()->routeIs('ajustes.*') ? 'text-on-surface border-b border-secondary' : 'text-on-surface-variant hover:text-on-surface' }}"
                         >
                             Ajustes
+                        </a>
+                    @endcan
+                    @can('gestionar-usuarios')
+                        <a
+                            href="{{ route('usuarios.index') }}"
+                            @if(request()->routeIs('usuarios.*')) aria-current="page" @endif
+                            class="text-[12px] font-semibold uppercase tracking-[0.08em] pb-1 transition-colors whitespace-nowrap shrink-0 {{ request()->routeIs('usuarios.*') ? 'text-on-surface border-b border-secondary' : 'text-on-surface-variant hover:text-on-surface' }}"
+                        >
+                            Usuarios
                         </a>
                     @endcan
                     @can('ver-pedidos')
@@ -97,7 +127,14 @@
             @endguest
 
             @auth
-                <form action="{{ route('logout') }}" method="POST">
+                <a
+                    href="{{ route('perfil.edit') }}"
+                    aria-label="Mi perfil"
+                    class="w-9 h-9 rounded-full bg-surface-container-low text-on-surface flex items-center justify-center hover:bg-surface-container transition-colors shrink-0"
+                >
+                    <span class="material-symbols-outlined text-[18px]">account_circle</span>
+                </a>
+                <form action="{{ $logoutAction }}" method="POST">
                     @csrf
                     <button
                         type="submit"
@@ -164,6 +201,14 @@
                     class="py-2 text-[12px] font-semibold uppercase tracking-[0.08em] {{ request()->routeIs('ajustes.*') ? 'text-on-surface' : 'text-on-surface-variant' }}"
                 >
                     Ajustes
+                </a>
+            @endcan
+            @can('gestionar-usuarios')
+                <a
+                    href="{{ route('usuarios.index') }}"
+                    class="py-2 text-[12px] font-semibold uppercase tracking-[0.08em] {{ request()->routeIs('usuarios.*') ? 'text-on-surface' : 'text-on-surface-variant' }}"
+                >
+                    Usuarios
                 </a>
             @endcan
             @can('ver-pedidos')

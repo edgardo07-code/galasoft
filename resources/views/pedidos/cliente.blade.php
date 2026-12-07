@@ -42,7 +42,7 @@
                     </div>
                     <div class="flex items-center justify-between sm:justify-end gap-space-lg">
                         <span class="font-semibold tabular-nums text-on-surface">${{ number_format((float) $pedido->total, 0, ',', '.') }} COP</span>
-                        <a href="{{ route('pedidos.seguimiento', $pedido->token_seguimiento) }}" class="px-space-md py-space-sm rounded bg-primary text-on-primary text-xs font-semibold whitespace-nowrap transition-colors hover:bg-primary-container">
+                        <a href="{{ route('pedidos.seguimiento', ['token' => $pedido->token_seguimiento]) }}" class="px-space-md py-space-sm rounded bg-primary text-on-primary text-xs font-semibold whitespace-nowrap transition-colors hover:bg-primary-container">
                             Ver seguimiento
                         </a>
                     </div>

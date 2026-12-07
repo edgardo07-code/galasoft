@@ -4,6 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@yield('title', 'GalaSoft — Archivo de Gala & Etiqueta')</title>
+    <link rel="icon" type="image/svg+xml" href="{{ asset('favicon-afc44eb1.svg') }}" />
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -15,7 +16,35 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @stack('styles')
 </head>
-<body class="bg-surface font-sans text-[15px] leading-6 text-on-surface antialiased min-h-screen flex flex-col">
+@php
+    $brandTheme = $ajustesAtelier?->themeTokens()
+        ?? config('galasoft.brand_themes.atelier');
+@endphp
+<body
+    class="bg-surface font-sans text-[15px] leading-6 text-on-surface antialiased min-h-screen flex flex-col"
+    data-brand-theme="{{ $ajustesAtelier?->tema ?? 'atelier' }}"
+    data-card-style="{{ $ajustesAtelier?->estilo_tarjetas ?? 'editorial' }}"
+    style="--color-primary: {{ $brandTheme['primary'] }}; --color-primary-container: {{ $brandTheme['primary_container'] }}; --color-on-primary: {{ $brandTheme['on_primary'] }}; --color-secondary: {{ $brandTheme['secondary'] }}; --color-surface: {{ $brandTheme['surface'] }}; --color-background: {{ $brandTheme['surface'] }}; --color-surface-container-low: {{ $brandTheme['surface_container_low'] }}; --color-surface-container-lowest: {{ $brandTheme['surface_container_lowest'] }}; --color-on-surface: {{ $brandTheme['on_surface'] }}; --color-on-background: {{ $brandTheme['on_surface'] }}; --color-on-surface-variant: {{ $brandTheme['on_surface_variant'] }}; --color-outline-variant: {{ $brandTheme['outline_variant'] }};"
+>
+    <div id="page-loader" class="page-loader" role="status" aria-live="polite" hidden>
+        <div class="page-loader-content">
+            @if ($ajustesAtelier?->logoUrl())
+                <img class="page-loader-logo" src="{{ $ajustesAtelier->logoUrl() }}" alt="" />
+            @else
+                <span class="page-loader-brand" aria-hidden="true">{{ mb_strtoupper(mb_substr($atelierNombre ?? 'T', 0, 1)) }}</span>
+            @endif
+            <p class="page-loader-label">Cargando {{ $atelierNombre ?? 'la tienda' }}...</p>
+            <div class="page-loader-skeleton-grid" aria-hidden="true">
+                @for ($skeleton = 0; $skeleton < 4; $skeleton++)
+                    <div class="page-loader-skeleton-card">
+                        <div class="skeleton-block page-loader-skeleton-image"></div>
+                        <div class="skeleton-block page-loader-skeleton-line"></div>
+                        <div class="skeleton-block page-loader-skeleton-line page-loader-skeleton-line-short"></div>
+                    </div>
+                @endfor
+            </div>
+        </div>
+    </div>
 
     @include('partials.header')
 
@@ -43,6 +72,7 @@
     </main>
 
     @include('partials.footer')
+    @include('partials.cookie-consent')
 
     @stack('scripts')
 </body>

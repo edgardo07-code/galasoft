@@ -2,12 +2,16 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToEmpresa;
+use App\Models\Concerns\HasEncryptedRouteKey;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class UnidadPrenda extends Model
 {
+    use BelongsToEmpresa, HasEncryptedRouteKey;
+
     public const ESTADOS = [
         'disponible' => 'Disponible',
         'reservado' => 'Reservado',

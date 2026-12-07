@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\Categoria;
 use App\Models\Prenda;
 use App\Models\UnidadPrenda;
+use App\Support\EncryptedId;
+use App\Support\TenantContext;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -15,7 +17,7 @@ use Illuminate\View\View;
 
 class InventarioController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request, string $empresa): View
     {
         $query = UnidadPrenda::with(['prenda.categoria'])->orderBy('id');
 
@@ -53,16 +55,18 @@ class InventarioController extends Controller
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, string $empresa): RedirectResponse
     {
+        $request->merge(['categoria_id' => EncryptedId::decode($request->input('categoria_id'))]);
+        $empresaId = app(TenantContext::class)->requireId();
         $validated = $request->validate([
             'nombre' => ['required', 'string', 'max:180'],
             'composicion_tela' => ['required', 'string', 'max:150'],
-            'categoria_id' => ['required', 'exists:categorias,id'],
+            'categoria_id' => ['required', Rule::exists('categorias', 'id')->where('empresa_id', $empresaId)],
             'talla' => ['required', 'string', 'max:20'],
             'color' => ['nullable', 'string', 'max:60'],
-            'tarifa_alquiler_dia' => ['required', 'numeric', 'min:50000'],
-            'deposito_garantia' => ['nullable', 'numeric', 'min:0'],
+            'tarifa_alquiler_dia' => ['required', 'numeric', 'min:50000', 'max:99999999.99'],
+            'deposito_garantia' => ['nullable', 'numeric', 'min:0', 'max:99999999.99'],
             'descripcion' => ['nullable', 'string'],
             'imagen' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
         ]);
@@ -112,7 +116,7 @@ class InventarioController extends Controller
         return back()->with('status', 'Prenda incorporada al inventario.');
     }
 
-    public function edit(Prenda $prenda): View
+    public function edit(string $empresa, Prenda $prenda): View
     {
         return view('inventario.prendas.edit', [
             'prenda' => $prenda,
@@ -120,14 +124,16 @@ class InventarioController extends Controller
         ]);
     }
 
-    public function updatePrenda(Request $request, Prenda $prenda): RedirectResponse
+    public function updatePrenda(Request $request, string $empresa, Prenda $prenda): RedirectResponse
     {
+        $request->merge(['categoria_id' => EncryptedId::decode($request->input('categoria_id'))]);
+        $empresaId = app(TenantContext::class)->requireId();
         $validated = $request->validate([
             'nombre' => ['required', 'string', 'max:180'],
-            'categoria_id' => ['required', 'exists:categorias,id'],
+            'categoria_id' => ['required', Rule::exists('categorias', 'id')->where('empresa_id', $empresaId)],
             'composicion_tela' => ['required', 'string', 'max:150'],
-            'tarifa_alquiler_dia' => ['required', 'numeric', 'min:50000'],
-            'deposito_garantia' => ['nullable', 'numeric', 'min:0'],
+            'tarifa_alquiler_dia' => ['required', 'numeric', 'min:50000', 'max:99999999.99'],
+            'deposito_garantia' => ['nullable', 'numeric', 'min:0', 'max:99999999.99'],
             'descripcion' => ['nullable', 'string'],
             'activo' => ['required', 'boolean'],
             'imagen' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
@@ -158,7 +164,7 @@ class InventarioController extends Controller
         return redirect()->route('inventario.index')->with('status', 'Producto actualizado correctamente.');
     }
 
-    public function update(Request $request, UnidadPrenda $inventario): RedirectResponse
+    public function update(Request $request, string $empresa, UnidadPrenda $inventario): RedirectResponse
     {
         $validated = $request->validate([
             'estado' => ['required', 'in:disponible,reservado,alquilado,tintoreria_mantenimiento,baja'],

@@ -3,11 +3,11 @@
 namespace Database\Seeders;
 
 use App\Models\User;
+use App\Services\AtelierRolePermissions;
+use App\Support\TenantContext;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 use RuntimeException;
-use Spatie\Permission\Models\Permission;
-use Spatie\Permission\Models\Role;
 
 class UserSeeder extends Seeder
 {
@@ -21,36 +21,7 @@ class UserSeeder extends Seeder
 
         $passwords = $this->passwordsFromEnvironment();
 
-        $roles = [
-            'administrador' => [
-                'ver-citas',
-                'gestionar-citas',
-                'ver-inventario',
-                'gestionar-inventario',
-                'gestionar-ajustes',
-                'ver-pedidos',
-                'gestionar-pedidos',
-            ],
-            'modista_sastre' => [
-                'ver-citas',
-                'gestionar-citas',
-                'ver-inventario',
-                'gestionar-inventario',
-                'ver-pedidos',
-                'gestionar-pedidos',
-            ],
-            'cliente' => ['ver-mis-pedidos'],
-        ];
-
-        foreach ($roles as $name => $permissions) {
-            $role = Role::findOrCreate($name, 'web');
-
-            foreach ($permissions as $permission) {
-                Permission::findOrCreate($permission, 'web');
-            }
-
-            $role->syncPermissions($permissions);
-        }
+        app(AtelierRolePermissions::class)->ensureAll();
 
         $usuarios = [
             [
@@ -59,6 +30,7 @@ class UserSeeder extends Seeder
                 'password' => $passwords['administrador'],
                 'telefono' => '+57 300 111 2233',
                 'role' => 'administrador',
+                'tipo_cuenta' => User::ACCOUNT_STAFF,
                 'email_verified_at' => now(),
             ],
             [
@@ -67,6 +39,7 @@ class UserSeeder extends Seeder
                 'password' => $passwords['modista_sastre'],
                 'telefono' => '+57 300 444 5566',
                 'role' => 'modista_sastre',
+                'tipo_cuenta' => User::ACCOUNT_STAFF,
                 'email_verified_at' => now(),
             ],
             [
@@ -75,6 +48,7 @@ class UserSeeder extends Seeder
                 'password' => $passwords['cliente'],
                 'telefono' => '+57 315 890 1234',
                 'role' => 'cliente',
+                'tipo_cuenta' => User::ACCOUNT_CUSTOMER,
                 'email_verified_at' => now(),
             ],
             [
@@ -83,6 +57,7 @@ class UserSeeder extends Seeder
                 'password' => $passwords['cliente'],
                 'telefono' => '+57 310 555 6789',
                 'role' => 'cliente',
+                'tipo_cuenta' => User::ACCOUNT_CUSTOMER,
                 'email_verified_at' => now(),
             ],
         ];
@@ -91,7 +66,14 @@ class UserSeeder extends Seeder
             $role = $usuario['role'];
             unset($usuario['role']);
 
-            $user = User::updateOrCreate(['email' => $usuario['email']], $usuario);
+            $user = User::updateOrCreate(
+                [
+                    'empresa_id' => app(TenantContext::class)->requireId(),
+                    'tipo_cuenta' => $usuario['tipo_cuenta'],
+                    'email' => $usuario['email'],
+                ],
+                $usuario
+            );
             $user->syncRoles($role);
         }
     }

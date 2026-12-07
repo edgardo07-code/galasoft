@@ -2,11 +2,14 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToEmpresa;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class SeguimientoEnvio extends Model
 {
+    use BelongsToEmpresa;
+
     protected $table = 'seguimientos_envio';
 
     protected $fillable = [

@@ -14,7 +14,7 @@
     </div>
 
     <form
-        action="{{ route('inventario.prendas.update', $prenda) }}"
+        action="{{ route('inventario.prendas.update', ['prenda' => $prenda]) }}"
         method="POST"
         enctype="multipart/form-data"
         class="bg-surface-container-lowest rounded-lg p-4 sm:p-6 md:p-8 shadow-sm border border-outline-variant/25 flex flex-col gap-space-md"
@@ -31,7 +31,7 @@
                 <label for="categoria_id" class="text-[11px] font-semibold uppercase tracking-[0.08em] text-on-surface-variant">Categoría</label>
                 <select id="categoria_id" name="categoria_id" required class="w-full h-11 px-3.5 rounded bg-surface-container-low text-sm focus:outline-none focus:ring-1 focus:ring-secondary">
                     @foreach ($categorias as $categoria)
-                        <option value="{{ $categoria->id }}" @selected(old('categoria_id', $prenda->categoria_id) == $categoria->id)>{{ $categoria->nombre }}</option>
+                        <option value="{{ $categoria->getRouteKey() }}" @selected(old('categoria_id', $prenda->categoria?->getRouteKey()) === $categoria->getRouteKey())>{{ $categoria->nombre }}</option>
                     @endforeach
                 </select>
             </div>

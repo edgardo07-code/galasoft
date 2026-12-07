@@ -2,11 +2,15 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToEmpresa;
+use App\Models\Concerns\HasEncryptedRouteKey;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Cita extends Model
 {
+    use BelongsToEmpresa, HasEncryptedRouteKey;
+
     public const TURNOS = ['10:00', '11:00', '11:30', '14:00', '15:30', '17:00', '18:00'];
 
     public const ESTADOS = [

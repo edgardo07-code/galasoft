@@ -43,3 +43,5 @@ AGENTS.md
 CLAUDE.md
 boost.json
 .editorconfig
+/scripts
+/docs/despliegue.md

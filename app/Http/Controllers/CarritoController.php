@@ -9,6 +9,8 @@ use App\Models\Reserva;
 use App\Models\SeguimientoEnvio;
 use App\Models\UnidadPrenda;
 use App\Services\RentalCartService;
+use App\Support\EncryptedId;
+use App\Support\TenantContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -20,7 +22,7 @@ use Illuminate\View\View;
 
 class CarritoController extends Controller
 {
-    public function index(Request $request, RentalCartService $cart): View
+    public function index(Request $request, string $empresa, RentalCartService $cart): View
     {
         $this->ensureCustomerOrGuest($request);
         $cart->removeExpired();
@@ -42,11 +44,17 @@ class CarritoController extends Controller
         ]);
     }
 
-    public function store(Request $request, RentalCartService $cart): RedirectResponse
+    public function store(Request $request, string $empresa, RentalCartService $cart): RedirectResponse
     {
         $this->ensureCustomerOrGuest($request);
+        $request->merge(['unidad_prenda_id' => EncryptedId::decode($request->input('unidad_prenda_id'))]);
+        $empresaId = app(TenantContext::class)->requireId();
         $data = $request->validate([
-            'unidad_prenda_id' => ['required', 'integer', Rule::exists('unidades_prenda', 'id')],
+            'unidad_prenda_id' => [
+                'required',
+                'integer',
+                Rule::exists('unidades_prenda', 'id')->where('empresa_id', $empresaId),
+            ],
             'fecha_inicio' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
             'fecha_fin' => ['required', 'date_format:Y-m-d', 'after:fecha_inicio'],
         ]);
@@ -61,7 +69,7 @@ class CarritoController extends Controller
         return redirect()->route('carrito.index')->with('status', 'La prenda se agregó al carrito por 30 minutos.');
     }
 
-    public function destroy(Request $request, ItemCarrito $item, RentalCartService $cart): RedirectResponse
+    public function destroy(Request $request, string $empresa, ItemCarrito $item, RentalCartService $cart): RedirectResponse
     {
         $this->ensureCustomerOrGuest($request);
 
@@ -70,18 +78,41 @@ class CarritoController extends Controller
         return redirect()->route('carrito.index')->with('status', 'La prenda se quitó del carrito.');
     }
 
-    public function checkout(Request $request, RentalCartService $cart): RedirectResponse
+    public function checkout(Request $request, string $empresa, RentalCartService $cart): RedirectResponse
     {
         $this->ensureCustomerOrGuest($request);
+        $contactRules = $request->user()
+            ? []
+            : [
+                'nombre_cliente' => ['required', 'string', 'max:150'],
+                'correo_cliente' => ['required', 'email', 'max:150'],
+            ];
         $data = $request->validate([
-            'nombre_cliente' => ['required', 'string', 'max:150'],
-            'correo_cliente' => ['required', 'email', 'max:150'],
+            ...$contactRules,
             'telefono_cliente' => ['required', 'string', 'max:25'],
             'metodo_entrega' => ['required', Rule::in(['retiro_boutique', 'domicilio_vip'])],
             'direccion_envio' => ['nullable', 'required_if:metodo_entrega,domicilio_vip', 'string', 'max:255'],
         ]);
 
         $pedido = DB::transaction(function () use ($request, $data, $cart): Pedido {
+            $customer = $request->user();
+
+            if ($customer && ! $customer->telefono) {
+                $customer->update(['telefono' => $data['telefono_cliente']]);
+            }
+
+            $customerContact = $customer
+                ? [
+                    'nombre_cliente' => $customer->name,
+                    'correo_cliente' => $customer->email,
+                    'telefono_cliente' => $customer->telefono,
+                ]
+                : [
+                    'nombre_cliente' => $data['nombre_cliente'],
+                    'correo_cliente' => $data['correo_cliente'],
+                    'telefono_cliente' => $data['telefono_cliente'],
+                ];
+
             $items = $cart->queryFor($request)
                 ->with('unidadPrenda.prenda')
                 ->orderBy('id')
@@ -137,10 +168,8 @@ class CarritoController extends Controller
             $pedido = Pedido::create([
                 'codigo_pedido' => $this->uniqueOrderCode(),
                 'token_seguimiento' => Str::random(64),
-                'usuario_id' => $request->user()?->id,
-                'nombre_cliente' => $data['nombre_cliente'],
-                'correo_cliente' => $data['correo_cliente'],
-                'telefono_cliente' => $data['telefono_cliente'],
+                'usuario_id' => $customer?->id,
+                ...$customerContact,
                 'metodo_entrega' => $data['metodo_entrega'],
                 'direccion_envio' => $data['metodo_entrega'] === 'domicilio_vip'
                     ? ($data['direccion_envio'] ?? null)
@@ -190,7 +219,7 @@ class CarritoController extends Controller
         });
 
         return redirect()
-            ->route('pedidos.seguimiento', $pedido->token_seguimiento)
+            ->route('pedidos.seguimiento', ['token' => $pedido->token_seguimiento])
             ->with('status', "Pedido {$pedido->codigo_pedido} recibido. El pago queda pendiente de confirmación manual.");
     }
 

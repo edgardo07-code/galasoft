@@ -59,9 +59,13 @@ The Laravel framework is open-sourced software licensed under the [MIT license](
 
 ## GalaSoft PMV
 
-El catálogo público está disponible en `/` y `/catalogo`. Administradores, empleados y clientes utilizan el mismo formulario de inicio de sesión en `/login`; después de autenticar, el sistema redirige según el rol de la cuenta. Las cuentas de cliente deben existir previamente en `users`; no se ofrece registro público. Las citas y el inventario están limitados a administradores y personal del atelier; los ajustes son exclusivos del administrador.
+GalaSoft usa una base compartida con aislamiento por empresa. La raíz `/` presenta el sitio comercial de la plataforma y el registro SaaS está en `/registro-empresa`. Cada empresa administra su propio espacio y catálogo en `/{slug}`; las tiendas también se pueden resolver por subdominio cuando DNS comodín está configurado. Un administrador puede vincular un dominio propio desde Ajustes después de verificar su propiedad mediante DNS TXT.
 
-Los roles y permisos se administran con Spatie Laravel Permission. El administrador puede gestionar citas, inventario y ajustes; el personal puede gestionar citas e inventario; los clientes no tienen acceso a esas áreas. Para cargar las cuentas de demostración en local, define `DEMO_ADMIN_PASSWORD`, `DEMO_STAFF_PASSWORD` y `DEMO_CLIENT_PASSWORD` en `.env` y ejecuta `php artisan db:seed --class=UserSeeder`. El seeder informa todas las variables faltantes y omite las cuentas de demostración en producción.
+Los modelos empresariales incluyen `empresa_id` y aplican un scope global fail-closed; `IdentifyEmpresa` activa el tenant desde la URL, subdominio o dominio propio verificado y rechaza sesiones de otra empresa. Los IDs de recursos en rutas usan cifrado autenticado de Laravel, además de los scopes y permisos. Roles y asignaciones son tenant-locales; los permisos vienen de un catálogo fijo de funcionalidades de negocio. El administrador gestiona cuentas, roles personalizados y estados activos; no puede asignar permisos de plataforma.
+
+La resolución de dominios requiere `GALASOFT_DOMAIN` con el dominio base de la plataforma, DNS comodín para subdominios y un virtual host/certificado TLS configurados en el servidor. La verificación TXT demuestra control del dominio personalizado; no configura el DNS ni emite certificados automáticamente. El onboarding actual no procesa cobros ni crea suscripciones de pago.
+
+Para cargar cuentas de demostración en local, define `DEMO_ADMIN_PASSWORD`, `DEMO_STAFF_PASSWORD` y `DEMO_CLIENT_PASSWORD` en `.env` y ejecuta `php artisan db:seed`. El seeder informa las variables faltantes y omite cuentas demo en producción.
 
 Las fotografías de productos se cargan en formato JPG, PNG o WebP (hasta 5 MB) y se guardan en el disco público de Laravel. Después de configurar la aplicación, crea el enlace de almacenamiento público para servirlas:
 
@@ -81,3 +85,7 @@ npm run build
 El catálogo permite seleccionar una unidad y un período de alquiler para agregarlo al carrito. El carrito está disponible para clientes con cuenta y para invitados; sus unidades se retienen durante 30 minutos y, al iniciar sesión como cliente, se asocian a su cuenta. Al confirmar, cada unidad genera una reserva dentro de un pedido y el cliente recibe un enlace privado de seguimiento. Los pedidos de invitados permanecen vinculados al enlace de seguimiento y no a una cuenta.
 
 Administradores y personal del atelier pueden consultar pedidos, actualizar su estado y, para entregas a domicilio, registrar manualmente la transportadora, el número de guía y los eventos de envío. Los pedidos quedan pendientes de confirmación manual del abono: no se procesa ningún pago en línea ni se consulta una API de transportadoras.
+
+Las guías documentan el onboarding por empresa, perfiles, permisos, aislamiento y cifrado de IDs. La migración `2026_12_06_140000_create_empresas_and_scope_legacy_data` asigna los datos existentes al tenant `gala-atelier` y debe aplicarse antes de servir la versión multiempresa.
+
+La documentación vigente y las pruebas se mantienen en [`docs/`](docs/): [manual de usuario](docs/manual-usuario.md), [manual técnico](docs/manual-tecnico.md), [matriz de pruebas](docs/matriz-pruebas.md), [evidencias de interfaz](docs/evidencias-interfaz.md) y [estado del despliegue](docs/despliegue.md). El archivo DOCX histórico requiere edición y paginación final en una herramienta ofimática antes de entregarlo como informe final.

@@ -98,7 +98,7 @@
                             <p class="text-xs text-on-surface-variant truncate">{{ $prenda->composicion_tela }}</p>
                             <p class="text-sm font-semibold tabular-nums mt-1">${{ number_format((float) $prenda->tarifa_alquiler_dia, 0, ',', '.') }} / día</p>
                             <a
-                                href="{{ route('inventario.prendas.edit', $prenda) }}"
+                                href="{{ route('inventario.prendas.edit', ['prenda' => $prenda]) }}"
                                 class="mt-auto pt-2 text-xs font-semibold text-secondary underline underline-offset-2"
                             >
                                 Editar producto
@@ -153,7 +153,7 @@
                                 ${{ number_format((float) $unidad->prenda->tarifa_alquiler_dia, 0, ',', '.') }}
                             </td>
                             <td class="py-3.5 px-5 text-right">
-                                <form action="{{ route('inventario.update', $unidad) }}" method="POST" class="inline-block">
+                                <form action="{{ route('inventario.update', ['inventario' => $unidad]) }}" method="POST" class="inline-block">
                                     @csrf
                                     @method('PATCH')
                                     <select
@@ -201,7 +201,7 @@
                                 <span class="text-xs font-semibold tabular-nums whitespace-nowrap">${{ number_format((float) $unidad->prenda->tarifa_alquiler_dia, 0, ',', '.') }}</span>
                             </div>
                             <p class="text-xs text-on-surface-variant mt-1">{{ $unidad->prenda->categoria?->nombre ?? '—' }}</p>
-                            <form action="{{ route('inventario.update', $unidad) }}" method="POST" class="mt-3">
+                            <form action="{{ route('inventario.update', ['inventario' => $unidad]) }}" method="POST" class="mt-3">
                                 @csrf
                                 @method('PATCH')
                                 <label for="mobile-estado-{{ $unidad->id }}" class="block text-[10px] font-semibold uppercase tracking-[0.08em] text-on-surface-variant mb-1">Estado en taller</label>
@@ -277,7 +277,7 @@
                         class="w-full h-11 px-space-md rounded bg-surface-container-low text-[13px] text-on-surface focus:outline-none focus:ring-1 focus:ring-secondary"
                     >
                         @foreach ($categorias as $categoria)
-                            <option value="{{ $categoria->id }}" @selected(old('categoria_id') == $categoria->id)>{{ $categoria->nombre }}</option>
+                            <option value="{{ $categoria->getRouteKey() }}" @selected(old('categoria_id') === $categoria->getRouteKey())>{{ $categoria->nombre }}</option>
                         @endforeach
                     </select>
                 </div>

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\User;
 use App\Services\RentalCartService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -11,12 +12,12 @@ use Illuminate\View\View;
 
 class AuthenticatedSessionController extends Controller
 {
-    public function create(): View
+    public function create(string $empresa): View
     {
         return view('auth.login');
     }
 
-    public function store(Request $request, RentalCartService $cart): RedirectResponse
+    public function store(Request $request, string $empresa, RentalCartService $cart): RedirectResponse
     {
         $guestCartSessionId = $request->session()->getId();
         $credentials = $request->validate([
@@ -24,13 +25,27 @@ class AuthenticatedSessionController extends Controller
             'password' => ['required', 'string'],
         ]);
 
-        if (! Auth::attempt($credentials, $request->boolean('remember'))) {
+        if (! Auth::attempt([
+            ...$credentials,
+            'tipo_cuenta' => User::ACCOUNT_CUSTOMER,
+        ], $request->boolean('remember'))) {
             throw ValidationException::withMessages([
                 'email' => __('auth.failed'),
             ]);
         }
 
         $user = $request->user();
+
+        if (! $user->activo
+            || $user->tipo_cuenta !== User::ACCOUNT_CUSTOMER
+            || ! $user->hasRole('cliente')) {
+            Auth::logout();
+            throw ValidationException::withMessages([
+                'email' => $user->activo
+                    ? __('auth.customer_login_only')
+                    : __('auth.failed'),
+            ]);
+        }
 
         if ($user->hasRole('cliente')) {
             $cart->claimGuestCart($user, $guestCartSessionId);
@@ -40,14 +55,10 @@ class AuthenticatedSessionController extends Controller
 
         $request->session()->regenerate();
 
-        $destination = Auth::user()->hasRole('cliente')
-            ? route('catalogo.index')
-            : route('citas.index');
-
-        return redirect()->to($destination);
+        return redirect()->route('catalogo.index');
     }
 
-    public function destroy(Request $request): RedirectResponse
+    public function destroy(Request $request, string $empresa): RedirectResponse
     {
         Auth::logout();
 
