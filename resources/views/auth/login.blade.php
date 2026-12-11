@@ -56,6 +56,9 @@
             Iniciar sesión
         </button>
     </form>
+    <p class="text-sm text-on-surface-variant mt-4 text-right">
+        <a href="{{ route('password.request') }}" class="font-semibold text-secondary underline">¿Olvidaste tu contraseña?</a>
+    </p>
     <p class="text-sm text-on-surface-variant mt-5">
         ¿Aún no tienes cuenta? <a href="{{ route('register') }}" class="font-semibold text-secondary underline">Regístrate como cliente</a>
     </p>

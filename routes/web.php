@@ -5,10 +5,13 @@ use App\Http\Controllers\AuthenticatedSessionController;
 use App\Http\Controllers\CarritoController;
 use App\Http\Controllers\CatalogoController;
 use App\Http\Controllers\CitaController;
-use App\Http\Controllers\InventarioController;
-use App\Http\Controllers\PedidosController;
-use App\Http\Controllers\PlatformSessionController;
+use App\Http\Controllers\CustomerPasswordResetLinkController;
 use App\Http\Controllers\EmpresaDominioController;
+use App\Http\Controllers\InventarioController;
+use App\Http\Controllers\NewPasswordController;
+use App\Http\Controllers\PedidosController;
+use App\Http\Controllers\PlatformPasswordResetLinkController;
+use App\Http\Controllers\PlatformSessionController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RegisteredUserController;
 use App\Http\Controllers\RoleManagementController;
@@ -16,12 +19,15 @@ use App\Http\Controllers\TenantRegistrationController;
 use App\Http\Controllers\UserManagementController;
 use App\Support\TenantContext;
 use Illuminate\Http\Request;
-use Illuminate\View\View;
 use Illuminate\Support\Facades\Route;
+use Illuminate\View\View;
 
 Route::get('/', function (TenantContext $tenant, Request $request, CatalogoController $catalogo): View {
     if ($tenant->empresa() !== null) {
-        return $catalogo->index($request, $tenant->empresa()->slug);
+        return app()->call([$catalogo, 'index'], [
+            'request' => $request,
+            'empresa' => $tenant->empresa()->slug,
+        ]);
     }
 
     return view('platform.home');
@@ -42,6 +48,19 @@ Route::middleware('guest')->group(function (): void {
     Route::post('/registro-empresa', [TenantRegistrationController::class, 'store'])
         ->middleware('throttle:6,1')
         ->name('empresas.register.store');
+});
+
+Route::middleware('guest')->group(function (): void {
+    Route::get('/recuperar-contrasena', [PlatformPasswordResetLinkController::class, 'create'])
+        ->name('platform.password.request');
+    Route::post('/recuperar-contrasena', [PlatformPasswordResetLinkController::class, 'store'])
+        ->middleware('throttle:6,1')
+        ->name('platform.password.email');
+    Route::get('/restablecer-contrasena/{user}/{token}', [NewPasswordController::class, 'editStaff'])
+        ->name('platform.password.reset');
+    Route::post('/restablecer-contrasena/{user}/{token}', [NewPasswordController::class, 'updateStaff'])
+        ->middleware('throttle:6,1')
+        ->name('platform.password.store');
 });
 
 Route::prefix('{empresa}')->group(function (): void {
@@ -66,6 +85,16 @@ Route::prefix('{empresa}')->group(function (): void {
         Route::post('/registro', [RegisteredUserController::class, 'store'])
             ->middleware('throttle:6,1')
             ->name('register.store');
+        Route::get('/recuperar-contrasena', [CustomerPasswordResetLinkController::class, 'create'])
+            ->name('password.request');
+        Route::post('/recuperar-contrasena', [CustomerPasswordResetLinkController::class, 'store'])
+            ->middleware('throttle:6,1')
+            ->name('password.email');
+        Route::get('/restablecer-contrasena/{user}/{token}', [NewPasswordController::class, 'editCustomer'])
+            ->name('password.reset');
+        Route::post('/restablecer-contrasena/{user}/{token}', [NewPasswordController::class, 'updateCustomer'])
+            ->middleware('throttle:6,1')
+            ->name('password.store');
     });
 
     Route::post('/citas', [CitaController::class, 'store'])

@@ -63,6 +63,10 @@
             </button>
         </form>
 
+        <p class="mt-4 text-right text-sm">
+            <a href="{{ route('platform.password.request') }}" class="font-semibold text-[#76564b] underline">¿Olvidaste tu contraseña?</a>
+        </p>
+
         <p class="mt-6 border-t border-[#eee9e4] pt-5 text-sm text-[#67615d]">
             ¿Buscas una tienda? Abre su enlace y usa el botón de inicio de sesión de su catálogo.
         </p>

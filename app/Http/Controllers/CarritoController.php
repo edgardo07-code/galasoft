@@ -8,6 +8,7 @@ use App\Models\Pedido;
 use App\Models\Reserva;
 use App\Models\SeguimientoEnvio;
 use App\Models\UnidadPrenda;
+use App\Services\GarmentAvailabilityService;
 use App\Services\RentalCartService;
 use App\Support\EncryptedId;
 use App\Support\TenantContext;
@@ -44,8 +45,12 @@ class CarritoController extends Controller
         ]);
     }
 
-    public function store(Request $request, string $empresa, RentalCartService $cart): RedirectResponse
-    {
+    public function store(
+        Request $request,
+        string $empresa,
+        RentalCartService $cart,
+        GarmentAvailabilityService $availability,
+    ): RedirectResponse {
         $this->ensureCustomerOrGuest($request);
         $request->merge(['unidad_prenda_id' => EncryptedId::decode($request->input('unidad_prenda_id'))]);
         $empresaId = app(TenantContext::class)->requireId();
@@ -59,14 +64,68 @@ class CarritoController extends Controller
             'fecha_fin' => ['required', 'date_format:Y-m-d', 'after:fecha_inicio'],
         ]);
 
-        $cart->add(
-            $request,
-            (int) $data['unidad_prenda_id'],
-            $data['fecha_inicio'],
-            $data['fecha_fin']
-        );
+        try {
+            $cart->add(
+                $request,
+                (int) $data['unidad_prenda_id'],
+                $data['fecha_inicio'],
+                $data['fecha_fin']
+            );
+        } catch (ValidationException $exception) {
+            $this->flashUnavailableAttempt(
+                $availability,
+                (int) $data['unidad_prenda_id'],
+                $data['fecha_inicio'],
+                $data['fecha_fin'],
+                $exception
+            );
+
+            throw $exception;
+        }
 
         return redirect()->route('carrito.index')->with('status', 'La prenda se agregó al carrito por 30 minutos.');
+    }
+
+    private function flashUnavailableAttempt(
+        GarmentAvailabilityService $availability,
+        int $unidadId,
+        string $startDate,
+        string $endDate,
+        ValidationException $exception,
+    ): void {
+        $message = $exception->errors()['unidad_prenda_id'][0] ?? null;
+
+        if ($message !== 'La prenda no está disponible para las fechas seleccionadas.') {
+            return;
+        }
+
+        $unidad = UnidadPrenda::with('prenda')->find($unidadId);
+
+        if (! $unidad || ! $unidad->prenda) {
+            return;
+        }
+
+        $disponibilidad = $availability->forPrendas(collect([$unidad->prenda]));
+        $datosUnidad = $disponibilidad[$unidad->prenda->id]['unidades'][$unidad->id] ?? [
+            'intervalos' => [],
+            'proxima' => null,
+        ];
+
+        session()->flash('unavailable_attempt', [
+            'garment' => $unidad->prenda->nombre,
+            'attemptStart' => $startDate,
+            'attemptEnd' => $endDate,
+            'ranges' => collect($datosUnidad['intervalos'])
+                ->map(fn (array $intervalo): array => [
+                    'label' => $intervalo['etiqueta'],
+                    'tipo' => $intervalo['tipo'],
+                    'inicio' => $intervalo['inicio'],
+                    'bloqueado_hasta' => $intervalo['bloqueado_hasta'],
+                ])
+                ->values()
+                ->all(),
+            'nextAvailable' => $datosUnidad['proxima'],
+        ]);
     }
 
     public function destroy(Request $request, string $empresa, ItemCarrito $item, RentalCartService $cart): RedirectResponse

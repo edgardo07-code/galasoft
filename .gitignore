@@ -38,6 +38,7 @@ Thumbs.db
 # Herramientas de IA y configuración local
 /.agents
 /.claude
+/.opencode
 .mcp.json
 AGENTS.md
 CLAUDE.md
@@ -45,3 +46,17 @@ boost.json
 .editorconfig
 /scripts
 /docs/despliegue.md
+
+# Impeccable: solo se versionan los artefactos compartidos del proyecto
+/.impeccable/*
+!/.impeccable/config.json
+!/.impeccable/design.json
+!/.impeccable/live/
+/.impeccable/live/*
+!/.impeccable/live/config.json
+!/.impeccable/surfaces/
+/.impeccable/surfaces/*
+!/.impeccable/surfaces/*.md
+!/.impeccable/critique/
+/.impeccable/critique/*
+!/.impeccable/critique/ignore.md

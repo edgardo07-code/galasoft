@@ -3,9 +3,18 @@
 return [
     'required' => 'El campo :attribute es obligatorio.',
     'string' => 'El campo :attribute debe ser texto.',
+    'confirmed' => 'La confirmación de :attribute no coincide.',
     'email' => 'El campo :attribute debe ser un correo válido.',
+    'regex' => 'El campo :attribute tiene un formato inválido.',
+    'image' => 'El campo :attribute debe ser una imagen.',
+    'mimes' => 'El campo :attribute debe ser un archivo de tipo :values.',
+    'file' => 'El campo :attribute debe ser un archivo.',
+    'uploaded' => 'No se pudo subir el archivo :attribute.',
+    'boolean' => 'El campo :attribute debe ser verdadero o falso.',
     'max' => [
         'string' => 'El campo :attribute no puede tener más de :max caracteres.',
+        'numeric' => 'El campo :attribute no puede ser mayor que :max.',
+        'file' => 'El archivo :attribute no puede pesar más de :max kilobytes.',
     ],
     'min' => [
         'numeric' => 'El campo :attribute debe ser al menos :min.',
@@ -19,7 +28,25 @@ return [
     'in' => 'El valor seleccionado para :attribute no es válido.',
     'exists' => 'El valor seleccionado para :attribute no es válido.',
     'unique' => 'El campo :attribute ya está en uso.',
+    'password' => [
+        'letters' => 'La :attribute debe contener al menos una letra.',
+        'mixed' => 'La :attribute debe contener mayúsculas y minúsculas.',
+        'numbers' => 'La :attribute debe contener al menos un número.',
+        'symbols' => 'La :attribute debe contener al menos un símbolo.',
+        'uncompromised' => 'La :attribute apareció en una filtración de datos. Elige una diferente.',
+    ],
     'custom' => [
+        'slug' => [
+            'regex' => 'El identificador web solo admite letras minúsculas, números y guiones (sin espacios ni caracteres especiales).',
+            'unique' => 'Ese identificador web ya está en uso. Elige otro.',
+        ],
+        'imagen' => [
+            'required' => 'Debes adjuntar una fotografía del producto.',
+            'image' => 'La fotografía del producto debe ser una imagen válida.',
+            'mimes' => 'La fotografía del producto debe estar en formato JPG, PNG o WebP.',
+            'max' => 'La fotografía del producto no puede superar los 5 MB.',
+            'uploaded' => 'No fue posible cargar la fotografía. Intenta de nuevo con un archivo más pequeño.',
+        ],
         'email' => [
             'unique' => 'Este correo electrónico ya está registrado en esta tienda. Inicia sesión o usa otro correo.',
         ],
@@ -35,6 +62,12 @@ return [
     'attributes' => [
         'email' => 'correo electrónico',
         'password' => 'contraseña',
+        'slug' => 'identificador web',
+        'identificacion' => 'NIT o identificación',
+        'email_contacto' => 'correo de la empresa',
+        'telefono' => 'teléfono de la empresa',
+        'name' => 'nombre completo',
+        'telefono_usuario' => 'teléfono del administrador',
         'nombre_contacto' => 'nombre del cliente',
         'telefono_contacto' => 'teléfono',
         'fecha_cita' => 'fecha de la cita',
@@ -48,6 +81,8 @@ return [
         'tarifa_alquiler_dia' => 'tarifa diaria',
         'deposito_garantia' => 'depósito de garantía',
         'descripcion' => 'descripción',
+        'imagen' => 'fotografía del producto',
+        'activo' => 'estado de publicación',
         'estado' => 'estado',
         'notas' => 'notas',
         'notas_modista' => 'notas para la modista o el sastre',

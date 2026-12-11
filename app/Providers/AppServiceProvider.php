@@ -37,7 +37,13 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(5)->by($key);
         });
 
-        View::composer(['partials.footer', 'layouts.app', 'auth.login'], function ($view): void {
+        View::composer([
+            'partials.footer',
+            'layouts.app',
+            'auth.login',
+            'auth.passwords.tienda-email',
+            'auth.passwords.tienda-reset',
+        ], function ($view): void {
             $ajustesAtelier = Schema::hasTable('ajustes_atelier')
                 ? AjusteAtelier::actual()
                 : null;

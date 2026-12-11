@@ -51,7 +51,7 @@ class TenantRegistrationController extends Controller
     {
         $data = $request->validate([
             'nombre_comercial' => ['required', 'string', 'max:120'],
-            'slug' => ['nullable', 'string', 'alpha_dash:ascii', 'min:3', 'max:80', 'unique:empresas,slug'],
+            'slug' => ['nullable', 'string', 'regex:/^[a-z0-9-]+$/', 'min:3', 'max:80', 'unique:empresas,slug'],
             'identificacion' => ['nullable', 'string', 'max:50'],
             'email_contacto' => ['required', 'email', 'max:150'],
             'telefono' => ['nullable', 'string', 'max:40'],
@@ -63,6 +63,16 @@ class TenantRegistrationController extends Controller
                 'confirmed',
                 Password::min(12)->letters()->mixedCase()->numbers()->symbols(),
             ],
+        ], [], [
+            'nombre_comercial' => 'nombre comercial',
+            'slug' => 'identificador web',
+            'identificacion' => 'NIT o identificación',
+            'email_contacto' => 'correo de la empresa',
+            'telefono' => 'teléfono de la empresa',
+            'name' => 'nombre completo',
+            'email' => 'correo de acceso',
+            'telefono_usuario' => 'teléfono del administrador',
+            'password' => 'contraseña',
         ]);
 
         $slug = Str::slug(($data['slug'] ?? null) ?: $data['nombre_comercial']);

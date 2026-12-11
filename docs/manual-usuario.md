@@ -45,6 +45,15 @@ El registro público de empresa crea la primera cuenta con rol `administrador`. 
 
 Los permisos de plataforma y desarrollo no se ofrecen en el catálogo de permisos de empresa.
 
+### Recuperar una contraseña
+
+1. **Clientes de tienda:** abra `/{slug}/login`, seleccione **¿Olvidaste tu contraseña?**, escriba el correo con el que se registró en esa empresa y envíe el formulario. El sistema busca únicamente cuentas de cliente de esa tienda.
+2. **Administradores y personal:** abra `/login`, seleccione **¿Olvidaste tu contraseña?** y escriba el correo de su cuenta de equipo. Si el mismo correo está asociado a una sola empresa, el enlace se envía directamente. Si está asociado a varias, seleccione la empresa en la lista (o escriba su identificador) antes de enviar.
+3. Revise el correo y abra el enlace **Crear nueva contraseña**. El enlace vence en 60 minutos y solo puede usarse una vez.
+4. Cree una contraseña de al menos 12 caracteres que incluya mayúsculas, minúsculas, números y símbolos, confírmela y guarde. Después, inicie sesión desde el acceso correspondiente con la nueva contraseña.
+
+Por seguridad, el formulario muestra el mismo mensaje de confirmación aunque el correo no esté registrado. Si el enlace venció o ya se usó, solicite uno nuevo. El envío utiliza el mailer configurado en la aplicación (`MAIL_MAILER`); en desarrollo puede revisarse en el archivo de registro cuando se usa `log`.
+
 ## Funciones por rol
 
 | Rol | Puede hacer | No puede hacer |
@@ -103,7 +112,7 @@ Las solicitudes públicas de cita también son posibles desde el catálogo. Las 
 - **Usuarios:** consulte y administre cuentas de personal de la empresa, cree otras, asigne roles existentes y active/desactive personal. Los clientes no se mezclan en esta lista; sus cuentas se crean en el registro del sitio.
 - **Roles:** desde **Permisos del equipo** en Ajustes o el menú de administración, cree roles personalizados seleccionando permisos de negocio disponibles. Los permisos de plataforma no son asignables desde el panel.
 
-No se ofrece recuperación de contraseña ni verificación de correo. El primer administrador de la empresa se crea durante el registro de la empresa; `php artisan galasoft:create-administrator` es solo para bootstrap de la empresa legado.
+La recuperación de contraseña está disponible desde el enlace **¿Olvidaste tu contraseña?** de los accesos de clientes y de equipo. La verificación de correo no está configurada. El primer administrador de la empresa se crea durante el registro de la empresa; `php artisan galasoft:create-administrator` es solo para bootstrap de la empresa legado.
 
 ### Personalizar la identidad de la tienda
 

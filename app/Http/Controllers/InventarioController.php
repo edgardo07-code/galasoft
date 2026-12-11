@@ -142,7 +142,9 @@ class InventarioController extends Controller
         $validated['slug'] = Str::slug($validated['nombre']);
         validator(
             ['slug' => $validated['slug']],
-            ['slug' => ['required', 'string', Rule::unique('prendas', 'slug')->ignore($prenda->id)]]
+            ['slug' => ['required', 'string', Rule::unique('prendas', 'slug')->ignore($prenda->id)]],
+            ['slug.unique' => 'Ya existe un producto con un nombre muy similar. Usa un nombre diferente.'],
+            ['slug' => 'nombre del producto']
         )->validate();
 
         $oldImage = $prenda->url_imagen;

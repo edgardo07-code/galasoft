@@ -51,16 +51,24 @@
     <main class="w-full pt-20 bg-surface flex-1">
         <div class="max-w-[1440px] mx-auto px-margin-mobile md:px-margin py-space-xl">
             @if (session('status'))
-                <div class="mb-6 bg-primary text-on-primary px-5 py-3 rounded text-xs font-medium tracking-wide flex items-center justify-between">
+                <div role="status" class="mb-6 bg-primary text-on-primary px-5 py-3 rounded text-xs font-medium tracking-wide flex items-center justify-between">
                     <span>{{ session('status') }}</span>
                 </div>
             @endif
 
-            @if ($errors->any())
-                <div class="mb-6 bg-error-container text-on-error-container px-5 py-3.5 rounded text-xs font-medium">
+            @php
+                $availabilityMessage = 'La prenda no está disponible para las fechas seleccionadas.';
+                $hideAvailabilityMessage = (bool) ($ocultarAvisoDisponibilidad ?? false);
+                $formErrors = collect($errors->all())
+                    ->reject(fn (string $message): bool => $hideAvailabilityMessage && $message === $availabilityMessage)
+                    ->values();
+            @endphp
+
+            @if ($formErrors->isNotEmpty())
+                <div role="alert" aria-live="polite" class="mb-6 bg-error-container text-on-error-container px-5 py-3.5 rounded text-xs font-medium">
                     <p class="font-semibold uppercase tracking-[0.06em] mb-1">Revise los campos ingresados:</p>
                     <ul class="list-disc list-inside space-y-0.5">
-                        @foreach ($errors->all() as $error)
+                        @foreach ($formErrors as $error)
                             <li>{{ $error }}</li>
                         @endforeach
                     </ul>

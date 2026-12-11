@@ -3,6 +3,10 @@
 @section('title', 'GalaSoft — Inventario de Prendas')
 
 @section('content')
+@php
+    $camposAltaPrenda = ['nombre', 'composicion_tela', 'categoria_id', 'talla', 'color', 'tarifa_alquiler_dia', 'deposito_garantia', 'descripcion', 'imagen'];
+    $errorAltaPrenda = $errors->hasAny($camposAltaPrenda);
+@endphp
 <div class="flex flex-col w-full">
     <section class="w-full pt-space-md pb-space-lg">
         <div class="flex flex-col md:flex-row md:items-end justify-between gap-space-lg">
@@ -246,6 +250,17 @@
             </button>
         </div>
 
+        @if ($errorAltaPrenda)
+            <div class="rounded bg-error-container px-4 py-3 text-xs text-on-error-container" role="alert">
+                <p class="font-semibold">Revisa los datos de la prenda:</p>
+                <ul class="mt-1 list-inside list-disc space-y-0.5">
+                    @foreach ($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+
         <form action="{{ route('inventario.store') }}" method="POST" enctype="multipart/form-data" class="flex flex-col gap-space-md">
             @csrf
 
@@ -262,24 +277,33 @@
                         maxlength="180"
                         value="{{ old('nombre') }}"
                         placeholder="Ej. Vestido Lumière"
+                        @error('nombre') aria-invalid="true" aria-describedby="nombre-error" @enderror
                         class="w-full h-11 px-space-md rounded bg-surface-container-low text-[13px] text-on-surface focus:outline-none focus:ring-1 focus:ring-secondary"
                     />
+                    @error('nombre')
+                        <p id="nombre-error" class="text-xs font-medium text-error">{{ $message }}</p>
+                    @enderror
                 </div>
 
                 <div class="flex flex-col gap-1.5">
                     <label for="categoria_id" class="text-[11px] font-semibold uppercase tracking-[0.08em] text-on-surface-variant">
                         Categoría
                     </label>
+                    @php $categoriaOld = old('categoria_id'); @endphp
                     <select
                         id="categoria_id"
                         name="categoria_id"
                         required
+                        @error('categoria_id') aria-invalid="true" aria-describedby="categoria_id-error" @enderror
                         class="w-full h-11 px-space-md rounded bg-surface-container-low text-[13px] text-on-surface focus:outline-none focus:ring-1 focus:ring-secondary"
                     >
                         @foreach ($categorias as $categoria)
-                            <option value="{{ $categoria->getRouteKey() }}" @selected(old('categoria_id') === $categoria->getRouteKey())>{{ $categoria->nombre }}</option>
+                            <option value="{{ $categoria->getRouteKey() }}" @selected((string) $categoriaOld === (string) $categoria->getRouteKey() || (string) $categoriaOld === (string) $categoria->id)>{{ $categoria->nombre }}</option>
                         @endforeach
                     </select>
+                    @error('categoria_id')
+                        <p id="categoria_id-error" class="text-xs font-medium text-error">{{ $message }}</p>
+                    @enderror
                 </div>
             </div>
 
@@ -295,8 +319,12 @@
                     maxlength="150"
                     value="{{ old('composicion_tela') }}"
                     placeholder="Ej. 100% Seda Natural"
+                    @error('composicion_tela') aria-invalid="true" aria-describedby="composicion_tela-error" @enderror
                     class="w-full h-11 px-space-md rounded bg-surface-container-low text-[13px] text-on-surface focus:outline-none focus:ring-1 focus:ring-secondary"
                 />
+                @error('composicion_tela')
+                    <p id="composicion_tela-error" class="text-xs font-medium text-error">{{ $message }}</p>
+                @enderror
             </div>
 
             <div class="flex flex-col gap-1.5">
@@ -309,8 +337,12 @@
                     type="file"
                     accept="image/jpeg,image/png,image/webp"
                     required
+                    @error('imagen') aria-invalid="true" aria-describedby="imagen-error" @enderror
                     class="w-full min-h-11 px-3 py-2 rounded bg-surface-container-low text-sm text-on-surface file:mr-3 file:rounded file:border-0 file:bg-primary file:px-3 file:py-2 file:text-xs file:font-semibold file:text-on-primary"
                 />
+                @error('imagen')
+                    <p id="imagen-error" class="text-xs font-medium text-error">{{ $message }}</p>
+                @enderror
                 <img id="new-image-preview" alt="Vista previa de la fotografía seleccionada" class="hidden mt-2 max-h-48 w-auto self-start rounded object-cover" />
             </div>
 
@@ -327,8 +359,12 @@
                         maxlength="20"
                         value="{{ old('talla') }}"
                         placeholder="Ej. M / 38"
+                        @error('talla') aria-invalid="true" aria-describedby="talla-error" @enderror
                         class="w-full h-11 px-space-md rounded bg-surface-container-low text-[13px] text-on-surface focus:outline-none focus:ring-1 focus:ring-secondary"
                     />
+                    @error('talla')
+                        <p id="talla-error" class="text-xs font-medium text-error">{{ $message }}</p>
+                    @enderror
                 </div>
 
                 <div class="flex flex-col gap-1.5">
@@ -342,8 +378,12 @@
                         maxlength="60"
                         value="{{ old('color') }}"
                         placeholder="Ej. Marfil"
+                        @error('color') aria-invalid="true" aria-describedby="color-error" @enderror
                         class="w-full h-11 px-space-md rounded bg-surface-container-low text-[13px] text-on-surface focus:outline-none focus:ring-1 focus:ring-secondary"
                     />
+                    @error('color')
+                        <p id="color-error" class="text-xs font-medium text-error">{{ $message }}</p>
+                    @enderror
                 </div>
             </div>
 
@@ -360,8 +400,12 @@
                         min="50000"
                         step="1000"
                         value="{{ old('tarifa_alquiler_dia', 180000) }}"
+                        @error('tarifa_alquiler_dia') aria-invalid="true" aria-describedby="tarifa_alquiler_dia-error" @enderror
                         class="w-full h-11 px-space-md rounded bg-surface-container-low text-[13px] text-on-surface tabular-nums focus:outline-none focus:ring-1 focus:ring-secondary"
                     />
+                    @error('tarifa_alquiler_dia')
+                        <p id="tarifa_alquiler_dia-error" class="text-xs font-medium text-error">{{ $message }}</p>
+                    @enderror
                 </div>
 
                 <div class="flex flex-col gap-1.5">
@@ -375,8 +419,12 @@
                         min="0"
                         step="1000"
                         value="{{ old('deposito_garantia', 50000) }}"
+                        @error('deposito_garantia') aria-invalid="true" aria-describedby="deposito_garantia-error" @enderror
                         class="w-full h-11 px-space-md rounded bg-surface-container-low text-[13px] text-on-surface tabular-nums focus:outline-none focus:ring-1 focus:ring-secondary"
                     />
+                    @error('deposito_garantia')
+                        <p id="deposito_garantia-error" class="text-xs font-medium text-error">{{ $message }}</p>
+                    @enderror
                 </div>
             </div>
 
@@ -389,8 +437,12 @@
                     name="descripcion"
                     rows="2"
                     placeholder="Detalles de corte, escote o confección..."
+                    @error('descripcion') aria-invalid="true" aria-describedby="descripcion-error" @enderror
                     class="w-full px-space-md py-2.5 rounded bg-surface-container-low text-[13px] text-on-surface focus:outline-none focus:ring-1 focus:ring-secondary"
                 >{{ old('descripcion') }}</textarea>
+                @error('descripcion')
+                    <p id="descripcion-error" class="text-xs font-medium text-error">{{ $message }}</p>
+                @enderror
             </div>
 
             <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 sm:gap-space-md pt-space-sm">
@@ -447,7 +499,7 @@
             imagePreview.src = previewUrl || '';
             imagePreview.classList.toggle('hidden', !previewUrl);
         });
-        @if ($errors->has('nombre') || $errors->has('imagen') || $errors->has('categoria_id'))
+        @if ($errorAltaPrenda)
             modal.classList.remove('hidden');
             modal.classList.add('flex');
             document.body.classList.add('overflow-hidden');

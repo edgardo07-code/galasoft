@@ -17,7 +17,7 @@
             </button>
         </div>
 
-        <form action="{{ route('carrito.items.store') }}" method="POST" class="flex flex-col gap-space-md">
+        <form action="{{ route('carrito.items.store') }}" method="POST" class="flex flex-col gap-space-md" data-buffer-days="{{ (int) config('galasoft.rental_cleanup_buffer_days', 2) }}">
             @csrf
             <div class="flex flex-col gap-1.5">
                 <label for="cart-unidad-prenda-id" class="text-[11px] font-semibold uppercase tracking-[0.08em] text-on-surface-variant">
